@@ -5,3 +5,7 @@
 
 # rendered page images from transcribe/ (regenerable from the PDFs, large binaries)
 *-transcript/*.png
+
+# _transcribe.js
+transcribe.lock
+*.tmp
