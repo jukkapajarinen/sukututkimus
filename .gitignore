@@ -9,3 +9,6 @@
 # _transcribe.js
 transcribe.lock
 *.tmp
+
+# every reading of every line by ocr.py (working data)
+ocr-data/

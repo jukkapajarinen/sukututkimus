@@ -80,6 +80,25 @@ Kirjojen nimet ovat aineistoId:eitä kuten ne ovat astia.narc.fi:ssä.
 - books/I_J_VÄESTÖREKISTERI-ILMOITUKSET_(1809-1919)/1298537433
 
 
+## OCR
+
+`ocr.py` lukee käsin kirjoitetut kirjat tekstiksi tällä koneella. Se on ilmainen, eikä mitään lähetetä verkkoon. Tunnistus perustuu Kansallisarkiston [avoimiin malleihin](https://huggingface.co/Kansallisarkisto) (suomi/ruotsi ja venäjä), jotka ladataan kerran (noin 5 Gt). Tarvitaan [uv](https://docs.astral.sh/uv/) ja poppler-utils.
+
+```
+./ocr.py                     # seuraava kierros kaikille kirjoille
+./ocr.py 1298456595          # seuraava kierros yhdelle kirjalle
+./ocr.py 1298456595 60-70    # vain nämä sivut
+./ocr.py report 1298456595   # tulokset kierroksittain, ei tunnistusta
+tail -f ocr-data/run.log     # taustalla käynnissä olevan ajon eteneminen
+pkill -f '/bin/python3? [.]/ocr[.]py'   # pysäytä; seuraava ajo jatkaa samasta kohdasta
+```
+
+Teksti: `transcriptions/<sarja>/<kirja>/ocr-pass-1.txt`, `ocr-pass-2.txt` jne., yksi tiedosto kierrosta kohden; paras kierros on merkitty tiedoston ensimmäiselle riville. `[?]` = epävarma, sarkain = saman rivin seuraava solu. Teksti on koneen lukemaa: tarkista nimet ja päivämäärät kuvasta.
+
+**Kierrokset.** Ensimmäinen kierros lukee kaiken. Jokainen seuraava lukee epävarmat rivit uudelleen eri tavalla käsitellystä kuvasta, yhdistää kaikkien kierrosten havainnot ja painottaa kirjoitusasuja, jotka on opittu muista, varmoista riveistä. Jokaista kierrosta verrataan digihakemiston nimiin, joita tunnistus ei koskaan näe. Viimeisin kierros, joka ei ole selvästi aiempaa huonompi, merkitään parhaaksi.
+
+**Korjaukset.** Tiedostoon `transcriptions/<sarja>/<kirja>/<kirja>.corrections.tsv` kirjoitetaan sarkaimilla eroteltuna sivu, teksti kuten se on tulosteessa (yksi solu) ja oikea teksti. Korjaus on pysyvä, ja seuraavat kierrokset oppivat siitä.
+
 ## Author
 
 - [Jukka Pajarinen](https://www.jukkapajarinen.com)
