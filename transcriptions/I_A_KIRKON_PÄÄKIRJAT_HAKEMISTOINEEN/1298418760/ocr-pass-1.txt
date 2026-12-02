@@ -1,4 +1,4 @@
-1298418760: pass 1 of 2, best is pass 2, 8 pages read. [?] = uncertain. Machine-read: check against the scan.
+1298418760: pass 1 of 1 (best), 8 pages read. [?] = uncertain. Machine-read: check against the scan.
 
 [Sivu 60]
 
