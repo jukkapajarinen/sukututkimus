@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298536563
+Directory: I_J_VÄESTÖREKISTERI-ILMOITUKSET_(1809-1919)
+BookID: 1298536563
+PageCount: 614
+Source: https://digihakemisto.net/aineisto/1298536563
+===
 
 Kommentti:
 Huom. saattaa puuttua nimi\u00e4, koska (n\u00e4k\u00f6j\u00e4\u00e4n) indeksoitu osin vain suomenkieliset asiakirjat...

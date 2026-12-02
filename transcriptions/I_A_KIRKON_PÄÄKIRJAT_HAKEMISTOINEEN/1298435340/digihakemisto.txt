@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298435340
+Directory: I_A_KIRKON_PÄÄKIRJAT_HAKEMISTOINEEN
+BookID: 1298435340
+PageCount: 136
+Source: https://digihakemisto.net/aineisto/1298435340
+===
 
 [Sivu 1]
 

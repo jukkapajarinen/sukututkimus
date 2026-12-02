@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298450036
+Directory: I_A_KIRKON_PÄÄKIRJAT_HAKEMISTOINEEN
+BookID: 1298450036
+PageCount: 451
+Source: https://digihakemisto.net/aineisto/1298450036
+===
 
 [Sivu 1]
 

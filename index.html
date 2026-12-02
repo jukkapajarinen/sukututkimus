@@ -14,92 +14,7 @@
   </nav>
   <iframe name="text" title="Teksti" class="h-screen w-full flex-1 bg-white md:h-full" srcdoc="<p style='font-family:sans-serif;color:#6b7280;padding:1rem'>Valitse kirja ja teksti vasemmalta.</p>"></iframe>
   <script>
-    // texts are in transcriptions/<dir>/<id>/: digihakemisto.txt and ocr-pass-1.txt … ocr-pass-10.txt
-    const CATEGORIES = [
-      { dir: "I_A_KIRKON_PÄÄKIRJAT_HAKEMISTOINEEN", name: "I A – Kirkon pääkirjat hakemistoineen", books: [
-        { id: "1298418760", title: "Rippikirja 1827 (aukeamat 261-308)", pages: 430 },
-        { id: "1298423532", title: "Rippikirja 1830 - 1837, 1841, 1864, 1880", pages: 521 },
-        { id: "1298426219", title: "Rippikirja 1838 - 1840, 1842 - 1849", pages: 570 },
-        { id: "1298427031", title: "", pages: 640 },
-        { id: "1298428816", title: "", pages: 722 },
-        { id: "1298432855", title: "", pages: 908 },
-        { id: "1298434878", title: "", pages: 134 },
-        { id: "1298435340", title: "", pages: 136 },
-        { id: "1298435768", title: "", pages: 134 },
-        { id: "1298437915", title: "", pages: 144 },
-        { id: "1298440686", title: "", pages: 144 },
-        { id: "1298442658", title: "", pages: 136 },
-        { id: "1298443087", title: "", pages: 159 },
-        { id: "1298443478", title: "", pages: 725 },
-        { id: "1298444585", title: "", pages: 585 },
-        { id: "1298447293", title: "", pages: 672 },
-        { id: "1298450036", title: "", pages: 451 },
-        { id: "1298452046", title: "", pages: 81 },
-        { id: "1298452505", title: "", pages: 337 },
-        { id: "1298454002", title: "", pages: 626 },
-        { id: "1298456595", title: "", pages: 246 },
-        { id: "1298457121", title: "", pages: 363 },
-        { id: "1298457534", title: "", pages: 321 },
-        { id: "1298460693", title: "", pages: 362 },
-      ] },
-      { dir: "I_B_MUUTTANEIDEN_LUETTELOT_(1878-1919)", name: "I B – Muuttaneiden luettelot (1878-1919)", books: [
-        { id: "1298471217", title: "Muuttokirjakuulutukset, alkaen v - lta 1897", pages: 18 },
-        { id: "7824655331", title: "Muuttokirjakuulutukset 1906", pages: 20 },
-      ] },
-      { dir: "I_C_METRIKAT_(1806-1919)", name: "I C – Metrikat (1806-1919)", books: [
-        { id: "1298472385", title: "", pages: 507 },
-        { id: "1298475873", title: "", pages: 576 },
-        { id: "1298478212", title: "", pages: 516 },
-        { id: "1298478583", title: "", pages: 440 },
-        { id: "1298478768", title: "", pages: 506 },
-        { id: "1298481127", title: "", pages: 383 },
-        { id: "1298484476", title: "", pages: 664 },
-        { id: "1298484834", title: "", pages: 531 },
-        { id: "1298484974", title: "", pages: 576 },
-        { id: "1298485278", title: "", pages: 548 },
-        { id: "1298487788", title: "", pages: 832 },
-        { id: "1298491010", title: "", pages: 559 },
-        { id: "1298491460", title: "", pages: 693 },
-        { id: "1298491658", title: "", pages: 547 },
-      ] },
-      { dir: "I_E_KUULUTETTUJEN_JA_VIHITTYJEN_LUETTELOT", name: "I E – Kuulutettujen ja vihittyjen luettelot", books: [
-        { id: "1298491934", title: "", pages: 73 },
-        { id: "1298493255", title: "", pages: 71 },
-        { id: "1298495906", title: "Kuulutettujen luettelo 1886 - 1887", pages: 65 },
-        { id: "1298498187", title: "Kuulutettujen luettelo 1888 - 1889", pages: 25 },
-        { id: "1298498351", title: "", pages: 110 },
-        { id: "1298500098", title: "", pages: 182 },
-        { id: "1298501077", title: "", pages: 178 },
-      ] },
-      { dir: "I_H_MUUT_LUETTELOT", name: "I H – Muut luettelot", books: [
-        { id: "1298501338", title: "", pages: 203 },
-        { id: "1298503012", title: "Rokotusluettelo 1888", pages: 8 },
-      ] },
-      { dir: "I_J_VÄESTÖREKISTERI-ILMOITUKSET_(1809-1919)", name: "I J – Väestörekisteri-ilmoitukset (1809-1919)", books: [
-        { id: "1298506242", title: "Vihkimäkirja 1809 - 1813", pages: 40 },
-        { id: "1298506534", title: "", pages: 121 },
-        { id: "1298506839", title: "", pages: 120 },
-        { id: "1298507524", title: "", pages: 102 },
-        { id: "1298511658", title: "", pages: 143 },
-        { id: "1298515485", title: "", pages: 138 },
-        { id: "1298516150", title: "", pages: 144 },
-        { id: "1298516808", title: "", pages: 95 },
-        { id: "1298517270", title: "", pages: 142 },
-        { id: "1298521299", title: "", pages: 149 },
-        { id: "1298523602", title: "", pages: 209 },
-        { id: "1298525073", title: "", pages: 167 },
-        { id: "1298525518", title: "", pages: 191 },
-        { id: "1298525996", title: "", pages: 126 },
-        { id: "1298527196", title: "", pages: 159 },
-        { id: "1298529901", title: "", pages: 156 },
-        { id: "1298533727", title: "", pages: 214 },
-        { id: "1298535933", title: "", pages: 206 },
-        { id: "1298536563", title: "", pages: 614 },
-        { id: "1298536964", title: "", pages: 595 },
-        { id: "1298537433", title: "", pages: 579 },
-      ] },
-    ];
-
+    // each book folder transcriptions/<dir>/<id>/ has digihakemisto.txt and ocr-pass-1.txt … ocr-pass-10.txt
     const FILES = ["digihakemisto", ...Array.from({ length: 10 }, (_, i) => `ocr-pass-${i + 1}`)];
     const frame = document.querySelector("iframe");
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || "" });
@@ -122,29 +37,39 @@
       }
     }
 
-    const nav = document.getElementById("books");
-    for (const c of CATEGORIES) {
-      nav.append(el("h2", "mt-6 mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500", c.name));
-      for (const b of c.books) {
+    // I_A_KIRKON_PÄÄKIRJAT_HAKEMISTOINEEN -> I A – Kirkon pääkirjat hakemistoineen
+    const dirName = d => d.replace(/^(\w)_(\w)_(.)(.*)$/, (_, a, b, c, r) => `${a} ${b} – ${c}${r.toLowerCase()}`).replaceAll("_", " ");
+
+    // transcriptions/index.txt (written by ocr.py): the header of each book's digihakemisto.txt, one book per row,
+    // tab-separated, first row the column names: Directory, BookID, PageCount
+    async function build() {
+      const text = await fetch("transcriptions/index.txt").then(r => r.ok ? r.text() : "", () => "");
+      const [cols, ...rows] = text.split("\n").filter(Boolean).map(r => r.split("\t"));
+      const books = rows.map(r => Object.fromEntries(cols.map((c, i) => [c, r[i] || ""])))
+        .sort((x, y) => x.Directory.localeCompare(y.Directory) || x.BookID.localeCompare(y.BookID));
+      const nav = document.getElementById("books");
+      let dir;
+      for (const b of books) {
+        if (b.Directory !== dir) nav.append(el("h2", "mt-6 mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500", dirName(dir = b.Directory)));
         const details = el("details", "border-b border-gray-200 py-1");
         const summary = el("summary", "cursor-pointer text-sm");
-        summary.append(el("span", "font-mono", b.id), " ");
-        if (b.title) summary.append(el("span", "text-gray-700", b.title), " ");
-        summary.append(el("span", "text-gray-400", `· ${b.pages} sivua`));
+        summary.append(el("span", "font-mono", b.BookID));
+        if (b.PageCount) summary.append(" ", el("span", "text-gray-400", `· ${b.PageCount} sivua`));
         const files = el("div", "mt-1 mb-2 flex flex-wrap gap-1 pl-4");
         for (const f of FILES) {
           const a = el("a", "rounded border border-gray-300 bg-white px-2 py-0.5 text-xs hover:bg-blue-50", f);
-          a.href = ["transcriptions", c.dir, b.id, f + ".txt"].map(encodeURIComponent).join("/");
-          a.onclick = e => { e.preventDefault(); location.hash = `${b.id}/${f}`; };
-          links[`${b.id}/${f}`] = a;
+          a.href = ["transcriptions", b.Directory, b.BookID, f + ".txt"].map(encodeURIComponent).join("/");
+          a.onclick = e => { e.preventDefault(); location.hash = `${b.BookID}/${f}`; };
+          links[`${b.BookID}/${f}`] = a;
           files.append(a);
         }
         details.append(summary, files);
         nav.append(details);
       }
     }
+
     window.addEventListener("hashchange", openFromHash);
-    openFromHash();
+    build().then(openFromHash);
   </script>
 </body>
 </html>

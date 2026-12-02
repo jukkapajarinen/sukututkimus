@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298426219
+Directory: I_A_KIRKON_PÄÄKIRJAT_HAKEMISTOINEEN
+BookID: 1298426219
+PageCount: 570
+Source: https://digihakemisto.net/aineisto/1298426219
+===
 
 [Sivu 1]
 

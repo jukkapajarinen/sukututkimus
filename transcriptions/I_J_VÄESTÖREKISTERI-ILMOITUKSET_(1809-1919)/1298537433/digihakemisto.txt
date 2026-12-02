@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298537433
+Directory: I_J_VÄESTÖREKISTERI-ILMOITUKSET_(1809-1919)
+BookID: 1298537433
+PageCount: 579
+Source: https://digihakemisto.net/aineisto/1298537433
+===
 
 [Sivu 1]
 

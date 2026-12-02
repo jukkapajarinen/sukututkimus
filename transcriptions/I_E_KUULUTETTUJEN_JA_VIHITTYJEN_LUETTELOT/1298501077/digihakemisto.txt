@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298501077
+Directory: I_E_KUULUTETTUJEN_JA_VIHITTYJEN_LUETTELOT
+BookID: 1298501077
+PageCount: 178
+Source: https://digihakemisto.net/aineisto/1298501077
+===
 
 [Sivu 1]
 

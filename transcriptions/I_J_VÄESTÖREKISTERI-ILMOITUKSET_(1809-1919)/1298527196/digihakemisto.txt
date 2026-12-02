@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298527196
+Directory: I_J_VÄESTÖREKISTERI-ILMOITUKSET_(1809-1919)
+BookID: 1298527196
+PageCount: 159
+Source: https://digihakemisto.net/aineisto/1298527196
+===
 
 Kommentti:
 indeksoitu, sis vuodet 1891-93

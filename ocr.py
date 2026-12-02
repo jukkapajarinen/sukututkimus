@@ -125,6 +125,17 @@ def score(pdf, pages, upto):
             found += sum(bool(difflib.get_close_matches(w, words, 1, 0.82)) for w in names)
     return found, total
 
+INDEX_COLS = ["Directory", "BookID", "PageCount"]
+
+def write_index():
+    """transcriptions/index.txt: the header of each book's digihakemisto.txt, one book per row, tab-separated."""
+    rows = []
+    for f in sorted((ROOT / "transcriptions").glob("*/*/digihakemisto.txt")):
+        head = dict(re.findall(r"^(\w+):[ \t]*(.*)$", f.read_text().split("\n===")[0], re.M))
+        if "Directory" in head and "BookID" in head:
+            rows.append("\t".join(head.get(c, "").strip() for c in INDEX_COLS))
+    write(ROOT / "transcriptions" / "index.txt", "\t".join(INDEX_COLS) + "\n" + "".join(r + "\n" for r in rows))
+
 def publish(pdf):
     """Write each pass's text to ocr-pass-<k>.txt and mark the latest pass that does not score clearly worse."""
     pages, fixes = load_pages(pdf.stem), corrections(pdf)
@@ -134,8 +145,12 @@ def publish(pdf):
     scores = [score(pdf, pages, k) for k in range(1, last + 1)]
     top = max(f for f, _ in scores)     # a drop of a name or two is chance, more is a worse pass
     best = max(i for i in range(last) if scores[i][0] >= top - max(1, scores[i][1] // 100)) + 1
+    src = ROOT / "books" / "sources" / f"{pdf.stem}.sh"
+    src = re.search(r"^# Source:\s*(.+)$", src.read_text(), re.M) if src.exists() else None
+    head = [f"Directory: {pdf.parent.name}", f"BookID: {pdf.stem}", f"PageCount: {page_count(pdf)}",
+            f"Source: {src[1].strip() if src else 'astia.narc.fi (Kansallisarkisto)'}", "==="]
     for k in range(1, last + 1):
-        lines = [f"{pdf.stem}: pass {k} of {last}" + (" (best)" if k == best else f", best is pass {best}")
+        lines = head + [f"{pdf.stem}: pass {k} of {last}" + (" (best)" if k == best else f", best is pass {best}")
                  + f", {len(pages)} pages read. [?] = uncertain. Machine-read: check against the scan."]
         for n, page in pages.items():
             lines.append(f"\n[Sivu {n}]\n")
@@ -520,6 +535,7 @@ def run(reader, pdf, wanted, where=""):
 
 def main():
     args, all_books = sys.argv[1:], books()
+    write_index()
     report = args[:1] == ["report"]
     args = args[1:] if report else args
     if args and args[0] not in all_books:

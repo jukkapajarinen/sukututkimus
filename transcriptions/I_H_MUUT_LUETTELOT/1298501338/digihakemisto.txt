@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298501338
+Directory: I_H_MUUT_LUETTELOT
+BookID: 1298501338
+PageCount: 203
+Source: https://digihakemisto.net/aineisto/1298501338
+===
 
 [Sivu 1]
 

@@ -1,4 +1,8 @@
-Lähde: https://digihakemisto.net/aineisto/1298533727
+Directory: I_J_VÄESTÖREKISTERI-ILMOITUKSET_(1809-1919)
+BookID: 1298533727
+PageCount: 214
+Source: https://digihakemisto.net/aineisto/1298533727
+===
 
 Kommentti:
 indeksoitu, sis ad 22.9.1902
