@@ -363,40 +363,48 @@ class Reader:
     def _read_batch(self, s, jobs, beams):
         model, tok = self.rec[s], self.tok[s]
         w, h, mean, std = (1022, 182, [.485, .456, .406], [.229, .224, .225]) if s == "cyr" else (1024, 192, [.5] * 3, [.5] * 3)
-        x = torch.stack([self.tensor(c, w, h, mean, std) for c, _ in jobs]).to(self.dev)
-        enc = model.encoder(x)
-        g = model.generate(encoder_outputs=enc, num_beams=beams, num_return_sequences=beams, use_cache=True,
-                           max_new_tokens=96, max_length=None, return_dict_in_generate=True).sequences
-        start, eos = model.generation_config.decoder_start_token_id, model.generation_config.eos_token_id
+        from transformers.modeling_outputs import BaseModelOutput
+        # every look at every line; the newest look of each line proposes new readings
+        crops = [c for views, _ in jobs for c in views]
+        hid = torch.cat([model.encoder(torch.stack([self.tensor(c, w, h, mean, std) for c in crops[i:i + 4]])
+                                       .to(self.dev)).last_hidden_state for i in range(0, len(crops), 4)])
+        first = [sum(len(v) for v, _ in jobs[:j]) for j in range(len(jobs))]
+        newest = [f + len(v) - 1 for f, (v, _) in zip(first, jobs)]
+        # generate() may swap in its own beam-expanded copy, so it gets a copy of its own
+        g = model.generate(encoder_outputs=BaseModelOutput(last_hidden_state=hid[newest].clone()), num_beams=beams,
+                           num_return_sequences=beams, use_cache=True, max_new_tokens=96, max_length=None,
+                           return_dict_in_generate=True).sequences
+        eos = model.generation_config.eos_token_id
         out = []
-        for j, (_, known) in enumerate(jobs):
+        for j, (views, known) in enumerate(jobs):
             seqs = {}
             for ids in g[j * beams:(j + 1) * beams].tolist():
                 end = ids.index(eos, 1) + 1 if eos in ids[1:] else len(ids)
                 seqs.setdefault(tok.decode(ids[:end], skip_special_tokens=True).strip(), ids[:end])
             for ids in known:
-                seqs[tok.decode(ids, skip_special_tokens=True).strip()] = ids
-            res = {}
-            items = list(seqs.items())
-            for k in range(0, len(items), 4):
-                part = items[k:k + 4]
-                L = max(len(i) for _, i in part)
+                seqs.setdefault(tok.decode(ids, skip_special_tokens=True).strip(), ids)
+            # each candidate is scored on every look, so all of them are judged on the same evidence
+            rows = [(text, ids, v) for text, ids in seqs.items() for v in range(len(views))]
+            res = {text: [ids, [0.0] * len(views)] for text, ids in seqs.items()}
+            for k in range(0, len(rows), 8):
+                part = rows[k:k + 8]
+                L = max(len(ids) for _, ids, _ in part)
                 inp = torch.full((len(part), L), eos, device=self.dev)
-                for r, (_, ids) in enumerate(part):
+                for r, (_, ids, _) in enumerate(part):
                     inp[r, :len(ids)] = torch.tensor(ids)
-                hid = enc[0][j:j + 1].expand(len(part), -1, -1)
-                lp = model.decoder(input_ids=inp[:, :-1], encoder_hidden_states=hid, use_cache=False).logits.log_softmax(-1)
+                states = hid[[first[j] + v for _, _, v in part]]
+                lp = model.decoder(input_ids=inp[:, :-1], encoder_hidden_states=states, use_cache=False).logits.log_softmax(-1)
                 lp = lp.gather(2, inp[:, 1:, None])[:, :, 0]
-                for r, (text, ids) in enumerate(part):
-                    res[text] = [ids, round(float(lp[r, :len(ids) - 1].sum()), 4)]
+                for r, (text, ids, v) in enumerate(part):
+                    res[text][1][v] = round(float(lp[r, :len(ids) - 1].sum()), 4)
             out.append(res)
         return out
 
 # ---------------------------------------------------------------- one pass
 
 def conf1(res):
-    ids, lp = next(iter(res.values()))
-    return math.exp(lp / max(1, len(ids) - 1))
+    ids, lps = next(iter(res.values()))
+    return math.exp(lps[0] / max(1, len(ids) - 1))
 
 def first_pass(reader, pages, ims):
     todo = {"cyr": [], "lat": []}
@@ -410,26 +418,22 @@ def first_pass(reader, pages, ims):
                 todo[s].append((l, c))
     best = {}
     for s, items in todo.items():
-        for (l, _), res in zip(items, reader.read(s, [(c, []) for _, c in items], 1)):
+        for (l, _), res in zip(items, reader.read(s, [([c], []) for _, c in items], 1)):
             if id(l) not in best or conf1(res) > best[id(l)]:
                 best[id(l)] = conf1(res)
-                l["s"], l["views"], l["hist"] = s, [res], [[next(iter(res)), round(conf1(res), 3)]]
+                l["s"], l["cands"], l["hist"] = s, res, [[next(iter(res)), round(conf1(res), 3)]]
 
 def combine(line, speller):
-    """Pool the evidence of every look at the line so far with learned spelling -> (text, confidence)."""
+    """Pool every look at the line so far with learned spelling -> (text, confidence).
+    line["cands"]: {text: [token ids, [log-probability on look 0, look 1, ...]]}"""
     own, own_conf = line["hist"][-1]
     own = own if own_conf >= 0.9 else ""
-    cands = {t for v in line["views"] for t in v}
-    total = {t: LM_WEIGHT * speller.logp(t, own) for t in cands}
-    for v in line["views"]:
-        top = max(e[1] for e in v.values())
-        floor = min(e[1] for e in v.values()) - top - 1     # not even proposed in this look
-        for t in cands:
-            total[t] += (v[t][1] - top if t in v else floor) / len(line["views"])
+    cands = line["cands"]
+    total = {t: sum(lps) / len(lps) + LM_WEIGHT * speller.logp(t, own) for t, (_, lps) in cands.items()}
     best = max(total, key=total.get)
     share = 1 / sum(math.exp(total[t] - total[best]) for t in cands)
-    seen = [v[best] for v in line["views"] if best in v]
-    look = sum(math.exp(lp / max(1, len(ids) - 1)) for ids, lp in seen) / len(line["views"])
+    ids, lps = cands[best]
+    look = sum(math.exp(lp / max(1, len(ids) - 1)) for lp in lps) / len(lps)
     return best, round(math.sqrt(share * look), 3)
 
 def later_pass(reader, pages, ims, sp, k, fixes):
@@ -440,12 +444,13 @@ def later_pass(reader, pages, ims, sp, k, fixes):
             if fixed or l["hist"][-1][1] >= SURE:
                 l["hist"].append(l["hist"][-1])
             else:
-                known = {t: e[0] for v in l["views"] for t, e in v.items()}
-                todo[l["s"]].append((l, reader.crop(ims[n], l, k - 1), list(known.values())))
+                looks = len(next(iter(l["cands"].values()))[1]) + 1
+                views = [reader.crop(ims[n], l, v) for v in range(looks)]
+                todo[l["s"]].append((l, views, [ids for ids, _ in l["cands"].values()]))
     changed = 0
     for s, items in todo.items():
-        for (l, _, _), res in zip(items, reader.read(s, [(c, kn) for _, c, kn in items], BEAMS)):
-            l["views"].append(res)
+        for (l, _, _), res in zip(items, reader.read(s, [(v, kn) for _, v, kn in items], BEAMS)):
+            l["cands"] = res
             l["hist"].append(list(combine(l, sp[s])))
             changed += l["hist"][-1][0] != l["hist"][-2][0]
     print(f"    re-read {sum(map(len, todo.values()))} doubtful lines, {changed} changed", flush=True)

@@ -104,15 +104,21 @@
     const frame = document.querySelector("iframe");
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || "" });
 
-    async function show(e) {
-      e.preventDefault();
-      const url = e.currentTarget.href, name = e.currentTarget.textContent;
-      const ok = await fetch(url, { method: "HEAD" }).then(r => r.ok, () => false);
+    const links = {};  // "<id>/<file>" -> <a>; the same key is the URL hash, e.g. index.html#1298418760/ocr-pass-1
+
+    async function openFromHash() {
+      const a = links[decodeURIComponent(location.hash.slice(1))];
+      document.querySelectorAll("#books a.bg-blue-100").forEach(x => x.classList.remove("bg-blue-100"));
+      if (!a) return;
+      a.classList.add("bg-blue-100");
+      a.closest("details").open = true;
+      a.scrollIntoView({ block: "nearest" });
+      const ok = await fetch(a.href, { method: "HEAD" }).then(r => r.ok, () => false);
       if (ok) {
         frame.removeAttribute("srcdoc");
-        frame.src = url;
+        frame.src = a.href;
       } else {
-        frame.srcdoc = `<p style="font-family:sans-serif;color:#b91c1c;padding:1rem">Tiedostoa ${name}.txt ei ole vielä olemassa.</p>`;
+        frame.srcdoc = `<p style="font-family:sans-serif;color:#b91c1c;padding:1rem">Tiedostoa ${a.textContent}.txt ei ole vielä olemassa.</p>`;
       }
     }
 
@@ -129,13 +135,16 @@
         for (const f of FILES) {
           const a = el("a", "rounded border border-gray-300 bg-white px-2 py-0.5 text-xs hover:bg-blue-50", f);
           a.href = ["transcriptions", c.dir, b.id, f + ".txt"].map(encodeURIComponent).join("/");
-          a.onclick = show;
+          a.onclick = e => { e.preventDefault(); location.hash = `${b.id}/${f}`; };
+          links[`${b.id}/${f}`] = a;
           files.append(a);
         }
         details.append(summary, files);
         nav.append(details);
       }
     }
+    window.addEventListener("hashchange", openFromHash);
+    openFromHash();
   </script>
 </body>
 </html>
