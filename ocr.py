@@ -251,6 +251,10 @@ class Reader:
 
     def find_lines(self, im):
         """Text lines from 2x2 overlapping tiles; of duplicate finds the larger, uncut one is kept."""
+        if self.dev == "cuda" and any(next(r.parameters()).is_cuda for r in self.rec.values()):
+            for r in self.rec.values():     # the detector and a recognizer don't fit on the card together
+                r.to("cpu")
+            torch.cuda.empty_cache()
         H, W = im.shape[:2]
         tw, th, found = int(W / 1.8), int(H / 1.8), []
         for x0 in (0, W - tw):
