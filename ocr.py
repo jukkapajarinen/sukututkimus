@@ -38,6 +38,15 @@ MODELS = {"det": ("rfdetr_textline_textregion_detection_model", "1d2447406977223
 
 # ---------------------------------------------------------------- files
 
+def say(msg):
+    print(time.strftime("%H:%M:%S ") + msg, flush=True)
+
+def dur(sec):
+    sec = int(sec)
+    return f"{sec // 3600}h{sec // 60 % 60:02d}m" if sec >= 3600 else f"{sec // 60}m{sec % 60:02d}s"
+
+SCRIPT = {"cyr": "Cyrillic", "lat": "Latin"}
+
 def books():
     return {Path(p).stem: Path(p) for p in sorted(glob.glob(str(ROOT / "books/*/*.pdf")))}
 
@@ -334,10 +343,16 @@ class Reader:
         if self.dev == "cuda":
             torch.cuda.empty_cache()
         size, results, i = 4 if beams == 1 else 2, [], 0
+        t0 = shown = time.time()
+        say(f"    reading {len(jobs)} {SCRIPT[s]} lines on {self.dev}" + (f", {beams} beams" if beams > 1 else ""))
         while i < len(jobs):
             try:
                 results += self._read(s, jobs[i:i + size], beams)
                 i += size
+                if time.time() - shown > 15 and i < len(jobs):
+                    shown = time.time()
+                    each = (shown - t0) / i
+                    say(f"      {i}/{len(jobs)} {SCRIPT[s]} lines, {each:.1f} s/line, ~{dur(each * (len(jobs) - i))} left")
                 continue
             except torch.OutOfMemoryError:
                 pass
@@ -354,6 +369,7 @@ class Reader:
                 finally:
                     self.dev = gpu
                 return results
+        say(f"      {SCRIPT[s]} done: {len(jobs)} lines in {dur(time.time() - t0)}")
         return results
 
     def _read(self, s, jobs, beams):
@@ -411,7 +427,9 @@ def first_pass(reader, pages, ims):
     for n, page in pages.items():
         page["lines"] = reader.find_lines(ims[n])
         crops = [reader.crop(ims[n], l, 0) for l in page["lines"]]
-        for l, c, p in zip(page["lines"], crops, reader.p_cyrillic(crops)):
+        ps = reader.p_cyrillic(crops)
+        say(f"    page {n}: {len(crops)} lines found, {sum(p > 0.5 for p in ps)} Cyrillic, {sum(p <= 0.5 for p in ps)} Latin")
+        for l, c, p in zip(page["lines"], crops, ps):
             l["p"] = round(p, 3)
             # doubtful script: let both models read it, the surer one wins
             for s in (["cyr", "lat"] if 0.03 < p < 0.97 else ["cyr" if p > 0.5 else "lat"]):
@@ -439,6 +457,7 @@ def combine(line, speller):
 def later_pass(reader, pages, ims, sp, k, fixes):
     todo = {"cyr": [], "lat": []}
     for n, page in pages.items():
+        before = sum(map(len, todo.values()))
         for l in page["lines"]:
             fixed = reading(l, 99, fixes.get(n, {}))[1] == 1.0 and any(h[0] in fixes.get(n, {}) for h in l["hist"])
             if fixed or l["hist"][-1][1] >= SURE:
@@ -447,15 +466,16 @@ def later_pass(reader, pages, ims, sp, k, fixes):
                 looks = len(next(iter(l["cands"].values()))[1]) + 1
                 views = [reader.crop(ims[n], l, v) for v in range(looks)]
                 todo[l["s"]].append((l, views, [ids for ids, _ in l["cands"].values()]))
+        say(f"    page {n}: {sum(map(len, todo.values())) - before} of {len(page['lines'])} lines doubtful, re-reading")
     changed = 0
     for s, items in todo.items():
         for (l, _, _), res in zip(items, reader.read(s, [(v, kn) for _, v, kn in items], BEAMS)):
             l["cands"] = res
             l["hist"].append(list(combine(l, sp[s])))
             changed += l["hist"][-1][0] != l["hist"][-2][0]
-    print(f"    re-read {sum(map(len, todo.values()))} doubtful lines, {changed} changed", flush=True)
+    say(f"    re-read {sum(map(len, todo.values()))} doubtful lines, {changed} changed")
 
-def run(reader, pdf, wanted):
+def run(reader, pdf, wanted, where=""):
     """Bring the pages with the fewest passes up by one pass."""
     book, done = pdf.stem, {}
     for n in wanted:
@@ -463,10 +483,15 @@ def run(reader, pdf, wanted):
         done[n] = json.loads(f.read_text())["passes"] if f.exists() else 0
     k = min(done.values()) + 1
     todo = [n for n in wanted if done[n] == k - 1]
-    print(f"{book}: pass {k}, {len(todo)} pages", flush=True)
+    say(f"{book} ({pdf.parent.name}){where}: pass {k}, {len(todo)} of {len(wanted)} pages to read")
+    if k > 1:
+        say("  learning spelling from earlier passes")
     sp, fixes = learn(pdf, load_pages(book)) if k > 1 else None, corrections(pdf)
+    start = time.time()
     for i in range(0, len(todo), CHUNK):
         t, pages, ims = time.time(), {}, {}
+        chunk = todo[i:i + CHUNK]
+        say(f"  pages {chunk[0]}-{chunk[-1]}: rendering")
         for n in todo[i:i + CHUNK]:
             try:
                 ims[n] = reader.image(pdf, n)
@@ -484,7 +509,10 @@ def run(reader, pdf, wanted):
         for n, page in pages.items():
             page["passes"] = k
             write(page_file(book, n), json.dumps(page, ensure_ascii=False, separators=(",", ":")))
-        print(f"  {min(i + CHUNK, len(todo))}/{len(todo)} pages, {(time.time() - t) / max(1, len(pages)):.0f} s/page", flush=True)
+        done_n = min(i + CHUNK, len(todo))
+        left = (time.time() - start) / done_n * (len(todo) - done_n)
+        say(f"  {done_n}/{len(todo)} pages, {(time.time() - t) / max(1, len(pages)):.0f} s/page"
+            + (f", book done in ~{dur(left)}" if left else f", book took {dur(time.time() - start)}"))
 
 def main():
     args, all_books = sys.argv[1:], books()
@@ -520,11 +548,15 @@ def main():
     # all books advance together: the least-read first, short books before long ones
     plan.sort(key=lambda p: p[:2])
     plan = [p for p in plan if p[0] == plan[0][0]]
+    say(f"{len(plan)} book(s) to bring to pass {plan[0][0] + 1}, {sum(len(p[3]) for p in plan)} pages in all")
+    say("loading models")
+    t = time.time()
     reader = Reader()
-    for _, _, pdf, pages in plan:
+    say(f"models loaded in {dur(time.time() - t)}, running on {reader.dev}")
+    for b, (_, _, pdf, pages) in enumerate(plan, 1):
         for attempt in (1, 2):
             try:
-                run(reader, pdf, pages)
+                run(reader, pdf, pages, f", book {b}/{len(plan)}")
                 break
             except KeyboardInterrupt:
                 print("\nstopped; finished pages are saved")
