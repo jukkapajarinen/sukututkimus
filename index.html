@@ -217,6 +217,12 @@ function canonGiven(raw) {
   return [ucfirst(f.replace(/[aeiouy]$/, "") || f), ""];
 }
 
+/** A given name to show: the common form if the name is known (Иоаннъ -> Ivan), else as written, in Latin letters (Selma) */
+function givenShown(raw) {
+  const [c, g] = canonGiven(raw);
+  return g ? c : latin(raw).replace(/ъ$/u, "").toLowerCase().split("-").map(ucfirst).join("-");
+}
+
 /** The father's given name inside a patronymic: Петровъ, Iivananp, Simont, Feodotant -> Petr, Ivan, Semen, Feodot */
 function canonPatronymic(raw) {
   let f = fold(raw.replace(/\.+$/, ""));
@@ -402,7 +408,7 @@ function readPersons(page, surnames) {
   const out = [], taken = new Set();
   const rec = r => {
     r = { pat: "", patRoot: null, gender: "", year: page.year, date: null, born: null, died: null, diedBefore: null,
-          father: null, mother: null, spouse: null, note: "", page, ...r };
+          father: null, mother: null, spouse: null, wife: null, nee: "", note: "", page, ...r };
     if (NOT_GIVEN.has(r.given.toLowerCase())) return;
     r.gender = r.gender || patronymicGender(r.pat) || canonGiven(r.given)[1];
     r.patRoot ??= r.pat !== "" ? canonPatronymic(r.pat) : "";
@@ -420,6 +426,7 @@ function readPersons(page, surnames) {
     if (["lki", "leski", "vo", "vaimo"].includes(rel)) {
       const widow = rel === "lki" || rel === "leski";
       rec({ ...father, gender: "m", role: "mentioned", year, date, at, diedBefore: widow ? year : null,
+            wife: { given: G.g, pat: G.gp || "", sur: "" },
             note: (widow ? "leski " : "vaimo ") + latin(G.g + " " + (G.gp || "")) });
       continue;
     }
@@ -459,7 +466,7 @@ function readPersons(page, surnames) {
       const cs = [...before.matchAll(reChild)];
       const child = cs.length ? cs[cs.length - 1][1] : null;
       const father = { given: g, pat: p, sur: G.s };
-      const mother = { given: w.groups.g, pat: w.groups.p, sur: G.s };
+      const mother = { given: w.groups.g, pat: w.groups.p, sur: G.s, nee: w.groups.s || "" };
       r.role = "parent"; r.gender = "m"; r.spouse = mother;
       r.note = child ? `lapsi ${latin(child)} syntyi n. ${page.year}` : "lapsen isä";
       rec(r);
@@ -592,9 +599,12 @@ function makePerson(id, recs) {
   const firstSur = mostCommon(surs);
   const sur = surnameShown[surnameKey(firstSur)] ?? firstSur;
   const patShown = pat ? patronymicForm(pat, gender) : "";
+  const shown = new Map();                 // the given name as most often written, for names not in GIVEN
+  for (const r of recs) { const x = givenShown(r.given); shown.set(x, (shown.get(x) || 0) + 1); }
   recs.sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
   return {
-    id, given, patRoot: pat, gender, surname: sur, name: [given, patShown, sur].filter(Boolean).join(" "),
+    id, given, givenShown: mostCommon(shown), patRoot: pat, gender, surname: sur,
+    name: [mostCommon(shown), patShown, sur].filter(Boolean).join(" "),
     born: born.length ? Math.min(...born) : null, died: died.length ? Math.max(...died) : null,
     diedBefore: !died.length && before.length ? Math.min(...before) : null,
     firstSeen: years.length ? Math.min(...years) : null, lastSeen: years.length ? Math.max(...years) : null,
@@ -771,16 +781,36 @@ function lifeSpan(p) {
   return s;
 }
 
+/** A person's wives (or a woman's husbands) as HTML: linked persons first, then names only seen in the records */
+function partners(persons, p) {
+  const seen = new Set(), out = [];
+  const nee = n => n ? " o.s. " + latin(n).replace(/ъ$/u, "") : "";
+  const add = (key, html) => { if (!seen.has(key)) { seen.add(key); out.push(html); } };
+  for (const s of p.spouses) {
+    const q = persons[s];
+    add(q.given + "|" + q.patRoot, `<a href="#p${s}" class="hover:underline">${esc([q.givenShown, q.patRoot ? patronymicForm(q.patRoot, q.gender) : ""].join(" ").trim()
+      + nee(q.records.find(r => r.nee)?.nee))}</a>`);
+  }
+  const other = p.gender === "f" ? "m" : "f";
+  for (const r of p.records)
+    for (const w of [r.spouse, r.wife]) {
+      if (!w) continue;
+      const g = canonGiven(w.given)[0], root = w.pat ? canonPatronymic(w.pat) : "";
+      add(g + "|" + root, esc([givenShown(w.given), root ? patronymicForm(root, other) : ""].join(" ").trim() + nee(w.nee)));
+    }
+  return out;
+}
+
 function treeNode(persons, i, seen, match, filtered, state, depth = 0) {
   const p = persons[i];
   if (seen.has(i) || depth > 12) return "";
   seen.add(i);
   if (match.has(i)) state.hasMatch = true;
-  const sp = p.spouses.map(s => esc(persons[s].name) + ` <span class="text-gray-500">${esc(lifeSpan(persons[s]))}</span>`);
+  const sp = partners(persons, p);
   let html = `<li><span class="node ${p.fatherHow === "patronymic" ? "guess " : ""}${filtered && match.has(i) ? "hit" : ""}">`
     + `<a href="#p${i}" class="font-semibold hover:underline">${esc(p.name)}</a> `
     + `<span class="text-gray-500">${esc(lifeSpan(p))}</span>`
-    + (sp.length ? `<br><span class="text-xs">⚭ ${sp.join(", ")}</span>` : "") + "</span>";
+    + sp.map(x => `<br><span class="text-xs text-gray-700">● ${p.gender === "f" ? "mies" : "vaimo"} ${x}</span>`).join("") + "</span>";
   const kids = [...p.children].sort((a, b) => (persons[a].born ?? persons[a].firstSeen ?? 9999) - (persons[b].born ?? persons[b].firstSeen ?? 9999));
   const inner = kids.map(c => treeNode(persons, c, seen, match, filtered, state, depth + 1)).join("");
   return html + (inner ? `<ul>${inner}</ul>` : "") + "</li>";
