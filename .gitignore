@@ -12,3 +12,9 @@ transcribe.lock
 
 # every reading of every line by ocr.py (working data)
 ocr-data/
+
+# pages of books still downloading (download.py)
+.download/
+
+# Python bytecode
+__pycache__/
