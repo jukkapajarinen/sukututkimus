@@ -9,6 +9,7 @@
     .tree, .tree ul { list-style: none; margin: 0; padding-left: 1.5rem; }
     .tree { padding-left: 0; }
     .tree li { position: relative; padding: .25rem 0 .25rem 1rem; }
+    .tree > li { padding-left: 0; }          /* the root box in line with the other tabs' rows */
     .tree ul li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid #cbd5e1; }
     .tree ul li:last-child::before { bottom: auto; height: 1.15rem; }
     .tree ul li::after { content: ""; position: absolute; left: 0; top: 1.15rem; width: .9rem; border-top: 1px solid #cbd5e1; }
@@ -18,20 +19,20 @@
     /* names coloured by gender; the tree boxes stay grey */
     .gm { color: #15803d; }
     .gf { color: #db2777; }
-    .titlebar { background: #1e40af; }      /* blue band over the white search bar */
+    .titlebar { background: #1f2937; }      /* dark grey band over the lighter dark grey search bar */
     @media (max-width: 639px) {
       .tab-link { padding: .45rem .6rem; }
       .tree, .tree ul { padding-left: .9rem; }
       .tree li { padding-left: .6rem; }
     }
-    .navbar { background: #f3f4f6; box-shadow: inset 0 -1px 0 #d1d5db;   /* a line under the bar the active tab paints over */ color: #374151; }
-    .navbar .crumb { color: #1d4ed8; }
-    .navbar .crumb:hover { color: #1e40af; text-decoration: underline; }
+    .navbar { background: #374151; box-shadow: inset 0 -1px 0 #1f2937;   /* a line under the bar the active tab paints over */ color: #e5e7eb; }
+    .navbar .crumb { color: #e5e7eb; }
+    .navbar .crumb:hover { color: #fff; text-decoration: underline; }
     .navbar .sep { color: #9ca3af; }
-    .navbar .note { color: #6b7280; }
-    .tab-link { white-space: nowrap; padding: .5rem .9rem; border: 1px solid transparent; border-bottom: none; border-radius: .375rem .375rem 0 0; color: #4b5563; }
-    .tab-link:hover { background: #e5e7eb; color: #111827; }
-    .tab-link.active { background: #f9fafb; border-color: #d1d5db; color: #111827; font-weight: 600; }
+    .navbar .note { color: #d1d5db; }
+    .tab-link { white-space: nowrap; padding: .5rem .9rem; border: 1px solid transparent; border-bottom: none; border-radius: .375rem .375rem 0 0; color: #e5e7eb; }
+    .tab-link:hover { background: #4b5563; color: #fff; }
+    .tab-link.active { background: #fff; border-color: #fff; color: #111827; font-weight: 600; }
     section.tab { display: none; }
     section.tab.active { display: block; }
     mark { background: #fef08a; padding: 0 .1rem; }
@@ -39,6 +40,14 @@
     details.stripe, .stripes > :nth-child(even), #tab-esiintymat tbody tr:nth-child(even) { background: #f3f4f6; }
     .stripes > :nth-child(even) tbody tr:nth-child(odd) { background: #fff; }   /* a shaded book: its rows the other way round */
     #tab-esiintymat tr[data-href]:hover, .stripes > :nth-child(even) tr[data-href]:hover { background: #eff6ff; }
+    /* result lists from edge to edge; a row's text starts where the bar's does (max-w-6xl, px-4, plus the row's own .75rem) */
+    .bleed { border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+    .bleed > * + * { border-top: 1px solid #e5e7eb; }
+    .bleed > * { padding-left: max(1rem, calc((100% - 72rem) / 2 + 1.75rem)); padding-right: max(1rem, calc((100% - 72rem) / 2 + 1.75rem)); }
+    .wrap { max-width: 72rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+    html { scrollbar-gutter: stable; }
+    .bleed > * { scroll-margin-top: 1rem; }
+    @media (min-width: 768px) { .bleed > * { scroll-margin-top: 13rem; } }   /* below the sticky header */   /* the page does not shift sideways when a short tab has no scrollbar */
     .hscroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #64748b transparent; }
     .hscroll::-webkit-scrollbar { height: 4px; }
     .hscroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 2px; }
@@ -50,7 +59,7 @@
     #text .ln.tapped { background: #dbeafe; }
   </style>
 </head>
-<body class="flex min-h-screen flex-col bg-gray-50 text-gray-900"><!-- the footer at the bottom even on a short page -->
+<body class="flex min-h-screen flex-col bg-white text-gray-900"><!-- the footer at the bottom even on a short page -->
 <div class="z-10 md:sticky md:top-0"><!-- the title and the search (or the text viewer's way back) stay on top; on a phone they scroll away -->
 <div class="titlebar text-white">
   <div class="hscroll mx-auto max-w-6xl whitespace-nowrap px-4 py-3">
@@ -79,7 +88,7 @@
           <option value="etunimi">Etunimi</option>
         </select></label>
       </div>
-      <button class="col-span-2 rounded border border-blue-500 bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500">Hae</button>
+      <button class="col-span-2 rounded border border-blue-500 bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500"><svg class="-mt-0.5 mr-1.5 inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>Hae</button>
     </form>
   </div>
   <nav id="tabs" class="hscroll mx-auto hidden max-w-6xl gap-1 px-4 text-sm" style="overflow-y:hidden"></nav>
@@ -280,6 +289,9 @@ function patronymicGender(raw) {
 }
 
 /** "Opens in a new tab": a small outline icon, drawn in the text colour */
+/** A result row's own address, for copying: the search and #<id> of the row, which opens it */
+const copyBtn = id => `<button type="button" data-copy="${id}" class="copy ml-1 rounded px-1 align-middle text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-700" title="Kopioi linkki">`
+  + `<svg class="inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8A3 3 0 0 0 7.2 13l.9-.9"/></svg></button>`;
 const EXT = `<svg class="ml-1 inline-block h-3 w-3 align-baseline" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1.5h3.5V5M10.5 1.5 5.5 6.5"/></svg>`;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -1086,6 +1098,7 @@ function treeNode(persons, i, seen, match, filtered, state, depth = 0) {
   if (seen.has(i) || depth > 40) return "";
   seen.add(i);
   if (match.has(i)) state.hasMatch = true;
+  state.depth = Math.max(state.depth ?? 0, depth + 1);
   const sp = partners(persons, p);
   let html = `<li><span class="node ${p.gender} ${p.fatherHow !== "record" && p.fatherHow !== "" ? "guess " : ""}${filtered && match.has(i) ? "hit" : ""}">`
     + `<a href="#p${i}" class="font-semibold ${genderText(p.gender)} hover:underline">${esc(p.name)}</a> `
@@ -1134,7 +1147,15 @@ function render(q, f, result) {
     const tree = treeNode(persons, r, seen, match, filtered, state);
     if (!state.hasMatch) continue;
     for (const i of seen) if (!before.has(i)) inTrees.add(i);
-    trees += `<div class="overflow-x-auto p-3"><ul class="tree" style="min-width:max-content">${tree}</ul></div>`;
+    const p = persons[r], size = [...seen].filter(i => !before.has(i)).length;
+    trees += `
+      <details id="t${r}" class="py-2">
+        <summary class="cursor-pointer">
+          <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
+          <span class="text-gray-600">${esc(lifeSpan(p))}</span>
+          <span class="block pl-4 text-xs text-gray-400 sm:inline sm:pl-1">${size} henkilöä · ${state.depth} sukupolvea${copyBtn("t" + r)}</span></summary>
+        <div class="mt-2 overflow-x-auto pb-1 pl-4"><ul class="tree" style="min-width:max-content">${tree}</ul></div>
+      </details>`;
     treeCount++;
   }
   tabs.innerHTML = `<a href="#henkilot" class="tab-link">Henkilöt (${match.size})</a>`
@@ -1148,12 +1169,12 @@ function render(q, f, result) {
     if (!match.has(i) && !inTrees.has(i)) return "";
     const isMatch = match.has(i);
     return `
-      <details id="p${i}" class="px-3 py-2 ${isMatch ? (shown++ % 2 ? "stripe" : "") : "extra hidden bg-gray-50"}">
+      <details id="p${i}" class="py-2 ${isMatch ? (shown++ % 2 ? "stripe" : "") : "extra hidden bg-gray-50"}">
         <summary class="cursor-pointer">
           <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
           <span class="text-gray-600">${esc(lifeSpan(p))}</span>
           <span class="block pl-4 text-xs text-gray-500 sm:inline sm:pl-1"><span class="text-gray-400">${p.records.length} merkintää${isMatch ? "" : " · ei hakuehdoissa, sukupuusta"}</span>
-          ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}</span>
+          ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}${copyBtn("p" + i)}</span>
         </summary>
         <ul class="mt-2 space-y-1 pl-4 text-sm">
         ${p.records.map(r => `<li><span class="text-gray-700">${esc(ROLES[r.role] ?? r.role)}</span>
@@ -1174,12 +1195,17 @@ function render(q, f, result) {
     if (!byBook.has(k)) byBook.set(k, []);
     byBook.get(k).push(h);
   }
-  const occ = [...byBook].map(([book, hits], bi) => `
-    <details class="px-3 py-2" data-book="${bi}">
+  const bookIds = new Map();                // k<book>, k<book>-2 when the same book is in two sources
+  const occ = [...byBook].map(([book, hits], bi) => {
+    const n = hits[0].page.book, id = "k" + n + (bookIds.has(n) ? "-" + (bookIds.get(n) + 1) : "");
+    bookIds.set(n, (bookIds.get(n) ?? 0) + 1);
+    return `
+    <details id="${esc(id)}" class="py-2" data-book="${bi}">
       <summary class="cursor-pointer"><span class="font-medium">${esc(bookName(hits[0].page.dir))}</span> <span class="text-sm text-gray-500">kirja ${esc(hits[0].page.book)}</span>
-        <span class="text-sm text-gray-400">· ${hits.length} riviä</span></summary>
+        <span class="text-sm text-gray-400">· ${hits.length} riviä${copyBtn(esc(id))}</span></summary>
       <table class="mt-2 w-full text-sm"></table>
-    </details>`).join("");
+    </details>`;
+  }).join("");
   const reMark = new RegExp(`(?<!\\p{L})(?:${result.alt || "(?!)"})(?!\\p{L})`, "gu");
   const reNear = new RegExp(`(?:\\p{Lu}\\p{L}*\\.?\\s+){0,2}(?:${result.alt || "(?!)"})(?!\\p{L})`, "u");   // an index line's name: up to 2 words + surname
   const bookRows = [...byBook.values()].map(hits => () => hits.map(({ page: p, line }) => {
@@ -1193,16 +1219,18 @@ function render(q, f, result) {
     </tr>`;
   }).join(""));
 
-  document.getElementById("main").innerHTML = `
+  const main = document.getElementById("main");
+  main.className = "w-full flex-1 pb-12";   // the lists from edge to edge, their rows' text in line with the bar's
+  main.innerHTML = `
   <section id="tab-henkilot" class="tab mt-4">
-    ${match.size ? "" : `<p class="mb-3">Hakuehdot täyttäviä henkilöitä ei löytynyt.</p>`}
-    <div class="divide-y divide-gray-200 rounded border border-gray-200 bg-white">${personRows}</div>
+    ${match.size ? "" : `<p class="wrap mb-3">Hakuehdot täyttäviä henkilöitä ei löytynyt.</p>`}
+    <div class="bleed">${personRows}</div>
   </section>
   <section id="tab-sukupuut" class="tab mt-4">
-    ${trees ? `<div class="stripes divide-y divide-gray-200 rounded border border-gray-200 bg-white">${trees}</div>` : `<p>${filtered ? "Hakuehdot täyttäviä henkilöitä ei löytynyt sukupuista." : "Sukulaisuuksia ei löytynyt."}</p>`}
+    ${trees ? `<div class="bleed stripes">${trees}</div>` : `<p class="wrap">${filtered ? "Hakuehdot täyttäviä henkilöitä ei löytynyt sukupuista." : "Sukulaisuuksia ei löytynyt."}</p>`}
   </section>
   <section id="tab-esiintymat" class="tab mt-4">
-    <div class="stripes divide-y divide-gray-200 rounded border border-gray-200 bg-white">${occ}</div>
+    <div class="bleed stripes">${occ}</div>
   </section>`;
 
   document.querySelectorAll("#tab-esiintymat details").forEach(d => d.addEventListener("toggle", () => {
@@ -1221,25 +1249,41 @@ function render(q, f, result) {
   const occTab = document.getElementById("tab-esiintymat");
   occTab.addEventListener("click", e => openRow(e, e.ctrlKey || e.metaKey || e.shiftKey));
   occTab.addEventListener("auxclick", e => { if (e.button === 1) openRow(e, true); });
-  document.getElementById("main").addEventListener("click", e => {
+  main.onclick = e => {
+    const c = e.target.closest("[data-copy]");
+    if (c) { e.preventDefault(); copyLink(c); return; }
     const a = e.target.closest("a[data-back]");
     if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) history.replaceState(null, "", location.search + "#" + a.dataset.back);
-  });
+  };
   showTab();
 }
 
 // ---------------------------------------------------------------- tabs, URL, scans
 
-/** One tab shown at a time, chosen by the URL hash; #p12 (a person) opens the Henkilöt tab at that person */
+/** One tab shown at a time, chosen by the URL hash; a row's id (#p12 a person, #t12 a tree, #k1298418760 a book) opens its tab at that row */
 function showTab() {
   const hash = location.hash.slice(1);
-  const person = /^p\d+$/.test(hash) ? document.getElementById(hash) : null;
-  const tab = person ? "henkilot" : document.getElementById("tab-" + hash) ? hash : "henkilot";
+  const row = hash && document.getElementById(hash)?.closest(".bleed > details") || null;
+  const person = row?.id.startsWith("p") ? row : null;
+  const tab = row ? row.closest("section.tab").id.slice(4) : document.getElementById("tab-" + hash) ? hash : "henkilot";
   document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + tab));
   document.querySelectorAll("#tabs .tab-link").forEach(a => a.classList.toggle("active", a.hash === "#" + tab));
   document.querySelectorAll("details.extra").forEach(d => d.classList.toggle("hidden", d !== person));
-  if (person) person.open = true;
-  setTimeout(() => person ? person.scrollIntoView({ block: "center" }) : window.scrollTo(0, 0), 0);
+  if (row) row.open = true;
+  setTimeout(() => row ? row.scrollIntoView({ block: "start" }) : window.scrollTo(0, 0), 0);
+}
+
+/** Copies the address of a row (the search, #its id) and says so on the button for a moment */
+async function copyLink(btn) {
+  const url = location.origin + location.pathname + location.search + "#" + btn.dataset.copy;
+  try { await navigator.clipboard.writeText(url); }
+  catch {                                    // no clipboard API (a plain http address): the old way
+    const ta = Object.assign(document.createElement("textarea"), { value: url });
+    document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  const html = btn.innerHTML;
+  btn.textContent = "Kopioitu"; btn.disabled = true;
+  setTimeout(() => { btn.innerHTML = html; btn.disabled = false; }, 1500);
 }
 
 function status(msg) {     // loading messages, shown in the middle of the page while it has nothing else to show
@@ -1288,6 +1332,16 @@ document.getElementById("search").j.addEventListener("change", e => {   // a new
 });
 window.addEventListener("popstate", run);
 window.addEventListener("hashchange", showTab);
+document.getElementById("tabs").addEventListener("click", e => {   // the open tab clicked again: all its rows closed, or all opened when none is
+  const a = e.target.closest(".tab-link");
+  if (!a?.classList.contains("active")) return;
+  e.preventDefault();                       // the same address again would fire popstate, and that a new search
+  if (location.hash !== a.hash) history.replaceState(null, "", a.hash);
+  const rows = [...document.querySelectorAll(`#tab-${a.hash.slice(1)} .bleed > details:not(.hidden)`)];
+  const open = !rows.some(d => d.open);
+  rows.forEach(d => d.open = open);
+  window.scrollTo(0, 0);
+});
 
 // the scan: the page in the archive's viewer. Its file id is in books/sources/<book>.sh, one curl line per page:
 // curl -o '177.jpg' 'https://astia.narc.fi/uusiastia/ws/getFile.php?fileId=9171120001&aineistoId=1298460693'
@@ -1375,7 +1429,7 @@ async function viewer(u) {
       <div class="hscroll flex min-w-0 flex-1 items-center gap-x-2 whitespace-nowrap">
       <a href="${esc(searchUrl("henkilot"))}" class="crumb">Haku: ${esc(what)}</a>
       ${nimi ? `<span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><a href="${esc(searchUrl(paluu))}" data-return class="crumb">${esc(nimi)}</a>` : ""}
-      <span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><span class="font-medium text-gray-900">Teksti <span class="note font-normal">(${esc(file.split("/")[2] || "")})</span></span>
+      <span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><span class="font-medium text-white">Teksti <span class="note font-normal">(${esc(file.split("/")[2] || "")})</span></span>
       </div>
       <a id="back" href="${esc(searchUrl(paluu))}" data-return class="flex-none whitespace-nowrap rounded border border-blue-500 bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-500">‹ Takaisin</a>
     </nav>`);
