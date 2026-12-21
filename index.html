@@ -279,7 +279,21 @@ function canonPatronymic(raw) {
     f = f.replace(/(?:ovitsh|evitsh|ovits|evits|ovna|evna|ovina|evina|ovin|evin|ova|eva|ov|ev|ina|in)$/, "").replace(/vl$/, "v");
   else
     f = f.replace(/(?:npoika|ntytar|ntyt|nty|np|nt|p|t)$/, "");
-  return f === "" ? "" : canonGiven(f)[0];
+  if (f === "") return "";
+  const [c, g] = canonGiven(f);
+  return g ? c : misreadGiven(f) ?? c;
+}
+
+/** A name stem that is no name, one letter misread from exactly one known man's name: Jaanon(p.) -> Jaakon -> Jakov */
+const GIVEN_CONFUSED = { n: "kuhmr", k: "nhb", u: "n", h: "kn", m: "n", r: "n", a: "o", o: "a", e: "i", i: "ey", y: "i", l: "t", t: "l" };
+function misreadGiven(f) {
+  const found = new Set();
+  for (let i = 1; i < f.length; i++)                // never the first letter
+    for (const x of GIVEN_CONFUSED[f[i]] ?? "") {
+      const [c, g] = canonGiven(f.slice(0, i) + x + f.slice(i + 1));
+      if (g === "m") found.add(c);
+    }
+  return found.size === 1 ? [...found][0] : null;
 }
 
 /** m/f from the patronymic's ending, "" if it does not tell */
@@ -290,13 +304,13 @@ function patronymicGender(raw) {
   return "";
 }
 
-/** "Opens in a new tab": a small outline icon, drawn in the text colour */
 /** A person's place in the Sukupuut tab: the tree opened at their box */
 const treeBtn = i => `<a href="#n${i}" class="ml-1 rounded px-1 align-middle text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-700" title="Näytä sukupuussa">`
   + `<svg class="inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="3.5" rx=".8"/><rect x="1.5" y="11" width="5" height="3.5" rx=".8"/><rect x="9.5" y="11" width="5" height="3.5" rx=".8"/><path d="M8 5v3M4 11V8h8v3"/></svg></a>`;
 /** A result row's own address, for copying: the search and #<id> of the row, which opens it */
 const copyBtn = id => `<button type="button" data-copy="${id}" class="copy ml-1 rounded px-1 align-middle text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-700" title="Kopioi linkki">`
   + `<svg class="inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8A3 3 0 0 0 7.2 13l.9-.9"/></svg></button>`;
+/** "Opens in a new tab": a small outline icon, drawn in the text colour */
 const EXT = `<svg class="ml-1 inline-block h-3 w-3 align-baseline" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 2H2v8h8V7M7 1.5h3.5V5M10.5 1.5 5.5 6.5"/></svg>`;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -346,7 +360,9 @@ function yearOf(text) {
   const y = "(17[5-9]\\d|18\\d\\d|19[0-2]\\d)";   // the books cover about 1750-1925; other 4-digit numbers are page or house numbers
   let m = new RegExp(`(?:на|за)\\s+${y}|${y}\\s*(?:годъ|года|г\\.)`, "u").exec(text);
   if (m) return +(m[1] || m[2]);
-  m = new RegExp(`(?<!\\d)${y}(?!\\d)`).exec(text);
+  m = new RegExp(`(?:päivänä|p:nä|p\\.nä)\\s+${y}(?!\\d)`, "u").exec(text);   // Finnish "huhtikuun 8 päivänä 1899"
+  if (m) return +m[1];
+  m = new RegExp(`(?<![\\d/])${y}(?![\\d/])`).exec(text);           // not a date's part: "1818/899", "18 2/1. 76"
   return m ? +m[1] : null;
 }
 
@@ -544,6 +560,11 @@ function readPersons(page, surnames) {
       else { r.role = "died"; r.died = r.year; }
     } else if (ev === "marriage") {
       r.role = "married";
+      // Finnish banns: "Petter Jaakonp. Pajarinen, joka on synt: 18 5/11 74, ja ..." (the year only: the day is often misread)
+      // the century first, the year's last two digits last: "18 5/11 74", "18 22. 76" (its / misread)
+      const synt = /^[\s\S]{0,40}?joka\s+on\s+synt\S*\s*(1[789])[\s\d\/.ivxIVX]*?(\d{2})\s*\.?\s*(?:[,\n]|ja\b)/u.exec(after);
+      const born = synt ? +(synt[1] + synt[2]) : null;
+      if (born && (r.year === null || (r.year - born >= 14 && r.year - born <= 90))) r.born = born;
     }
     rec(r);
     if (page.dir.startsWith("I_A") && !G.nee && (patronymicGender(p) || canonGiven(g)[1]) === "m" && canonGiven(g)[1] !== "f")
