@@ -15,6 +15,8 @@
     .tree ul li::after { content: ""; position: absolute; left: 0; top: 1.15rem; width: .9rem; border-top: 1px solid #cbd5e1; }
     .tree .node { display: inline-block; padding: .2rem .5rem; border: 2px solid #cbd5e1; border-radius: .375rem; background: #fff; font-size: .875rem; }
     .tree .node.guess { border-style: dashed; }
+    .tree .node.flash { animation: flash 2s ease-out; }
+    @keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px #60a5fa; } 100% { box-shadow: 0 0 0 4px transparent; } }
     .tree .node.hit { background: #fef9c3; border-color: #ca8a04; }
     /* names coloured by gender; the tree boxes stay grey */
     .gm { color: #15803d; }
@@ -289,6 +291,9 @@ function patronymicGender(raw) {
 }
 
 /** "Opens in a new tab": a small outline icon, drawn in the text colour */
+/** A person's place in the Sukupuut tab: the tree opened at their box */
+const treeBtn = i => `<a href="#n${i}" class="ml-1 rounded px-1 align-middle text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-700" title="Näytä sukupuussa">`
+  + `<svg class="inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="3.5" rx=".8"/><rect x="1.5" y="11" width="5" height="3.5" rx=".8"/><rect x="9.5" y="11" width="5" height="3.5" rx=".8"/><path d="M8 5v3M4 11V8h8v3"/></svg></a>`;
 /** A result row's own address, for copying: the search and #<id> of the row, which opens it */
 const copyBtn = id => `<button type="button" data-copy="${id}" class="copy ml-1 rounded px-1 align-middle text-xs text-gray-400 hover:bg-gray-200 hover:text-gray-700" title="Kopioi linkki">`
   + `<svg class="inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.9.9M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8A3 3 0 0 0 7.2 13l.9-.9"/></svg></button>`;
@@ -1100,7 +1105,7 @@ function treeNode(persons, i, seen, match, filtered, state, depth = 0) {
   if (match.has(i)) state.hasMatch = true;
   state.depth = Math.max(state.depth ?? 0, depth + 1);
   const sp = partners(persons, p);
-  let html = `<li><span class="node ${p.gender} ${p.fatherHow !== "record" && p.fatherHow !== "" ? "guess " : ""}${filtered && match.has(i) ? "hit" : ""}">`
+  let html = `<li><span id="n${i}" class="node ${p.gender} ${p.fatherHow !== "record" && p.fatherHow !== "" ? "guess " : ""}${filtered && match.has(i) ? "hit" : ""}">`
     + `<a href="#p${i}" class="font-semibold ${genderText(p.gender)} hover:underline">${esc(p.name)}</a> `
     + `<span class="text-gray-500">${esc(lifeSpan(p))}</span>`
     + sp.map(x => `<br><span class="text-xs text-gray-700">● ${p.gender === "f" ? "mies" : "vaimo"} ${x}</span>`).join("") + "</span>";
@@ -1137,7 +1142,7 @@ function render(q, f, result) {
   tabs.classList.remove("hidden"); tabs.classList.add("flex");
 
   // trees: the ones with a match
-  const seen = new Set(), inTrees = new Set();
+  const seen = new Set(), inTrees = new Set();   // inTrees: the persons in a shown tree
   const cmp = personOrder(persons, f.sort);
   const roots = persons.map((p, i) => i).filter(i => persons[i].father === null && persons[i].children.length);
   roots.sort(cmp);
@@ -1174,7 +1179,7 @@ function render(q, f, result) {
           <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
           <span class="text-gray-600">${esc(lifeSpan(p))}</span>
           <span class="block pl-4 text-xs text-gray-500 sm:inline sm:pl-1"><span class="text-gray-400">${p.records.length} merkintää${isMatch ? "" : " · ei hakuehdoissa, sukupuusta"}</span>
-          ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}${copyBtn("p" + i)}</span>
+          ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}${inTrees.has(i) ? treeBtn(i) : ""}${copyBtn("p" + i)}</span>
         </summary>
         <ul class="mt-2 space-y-1 pl-4 text-sm">
         ${p.records.map(r => `<li><span class="text-gray-700">${esc(ROLES[r.role] ?? r.role)}</span>
@@ -1270,7 +1275,12 @@ function showTab() {
   document.querySelectorAll("#tabs .tab-link").forEach(a => a.classList.toggle("active", a.hash === "#" + tab));
   document.querySelectorAll("details.extra").forEach(d => d.classList.toggle("hidden", d !== person));
   if (row) row.open = true;
-  setTimeout(() => row ? row.scrollIntoView({ block: "start" }) : window.scrollTo(0, 0), 0);
+  const box = hash.startsWith("n") ? document.getElementById(hash) : null;   // a box in a tree: it in the middle, flashed
+  setTimeout(() => {
+    if (box) { box.scrollIntoView({ block: "center", inline: "center" }); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
+    else if (row) row.scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+  }, 0);
 }
 
 /** Copies the address of a row (the search, #its id) and says so on the button for a moment */
