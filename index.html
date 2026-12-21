@@ -18,29 +18,42 @@
     /* names coloured by gender; the tree boxes stay grey */
     .gm { color: #15803d; }
     .gf { color: #db2777; }
-    /* the bar under the title: slate, so the blue buttons on it stand out */
-    .titlebar { background: #1e293b; }      /* slate, a shade darker than the bar under it */
-    .navbar { background: #334155; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
-    .navbar .crumb { color: #e2e8f0; }
-    .navbar .crumb:hover { color: #fff; text-decoration: underline; }
-    .navbar .sep { color: #94a3b8; }
-    .navbar .note { color: #cbd5e1; }
-    .tab-link { padding: .5rem .9rem; border: 1px solid transparent; border-bottom: none; border-radius: .375rem .375rem 0 0; color: #e2e8f0; margin-bottom: -1px; }
-    .tab-link:hover { background: #475569; color: #fff; }
-    .tab-link.active { background: #f9fafb; border-color: #f9fafb; color: #111827; font-weight: 600; }
+    .titlebar { background: #1e40af; }      /* blue band over the white search bar */
+    @media (max-width: 639px) {
+      .tab-link { padding: .45rem .6rem; }
+      .tree, .tree ul { padding-left: .9rem; }
+      .tree li { padding-left: .6rem; }
+    }
+    .navbar { background: #f3f4f6; box-shadow: inset 0 -1px 0 #d1d5db;   /* a line under the bar the active tab paints over */ color: #374151; }
+    .navbar .crumb { color: #1d4ed8; }
+    .navbar .crumb:hover { color: #1e40af; text-decoration: underline; }
+    .navbar .sep { color: #9ca3af; }
+    .navbar .note { color: #6b7280; }
+    .tab-link { white-space: nowrap; padding: .5rem .9rem; border: 1px solid transparent; border-bottom: none; border-radius: .375rem .375rem 0 0; color: #4b5563; }
+    .tab-link:hover { background: #e5e7eb; color: #111827; }
+    .tab-link.active { background: #f9fafb; border-color: #d1d5db; color: #111827; font-weight: 600; }
     section.tab { display: none; }
     section.tab.active { display: block; }
     mark { background: #fef08a; padding: 0 .1rem; }
+    /* results striped, every other row shaded */
+    details.stripe, .stripes > :nth-child(even), #tab-esiintymat tbody tr:nth-child(even) { background: #f3f4f6; }
+    .stripes > :nth-child(even) tbody tr:nth-child(odd) { background: #fff; }   /* a shaded book: its rows the other way round */
+    #tab-esiintymat tr[data-href]:hover, .stripes > :nth-child(even) tr[data-href]:hover { background: #eff6ff; }
+    .hscroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #64748b transparent; }
+    .hscroll::-webkit-scrollbar { height: 4px; }
+    .hscroll::-webkit-scrollbar-thumb { background: #64748b; border-radius: 2px; }
     #text .ln { padding: 0 .5rem; border-left: 3px solid transparent; min-height: 1.25rem; }
     #text .ln.ru:hover, #text .ln.hl:hover { background: #eff6ff; }
     #text .ln.hl { background: #fef08a; border-left-color: #ca8a04; }
-    #tip { position: fixed; z-index: 50; max-width: 36rem; pointer-events: none; }
+    #tip { position: fixed; z-index: 50; max-width: min(36rem, calc(100vw - 16px)); pointer-events: none; }
+    #text .ln.ru, #text .ln.hl { cursor: pointer; }
+    #text .ln.tapped { background: #dbeafe; }
   </style>
 </head>
 <body class="flex min-h-screen flex-col bg-gray-50 text-gray-900"><!-- the footer at the bottom even on a short page -->
-<div class="sticky top-0 z-10"><!-- the title and the search (or the text viewer's way back) stay on top -->
+<div class="z-10 md:sticky md:top-0"><!-- the title and the search (or the text viewer's way back) stay on top; on a phone they scroll away -->
 <div class="titlebar text-white">
-  <div class="mx-auto max-w-6xl px-4 py-3">
+  <div class="hscroll mx-auto max-w-6xl whitespace-nowrap px-4 py-3">
     <h1 class="text-lg font-semibold"><a href="./" class="hover:underline">Sukunimihaku Taipaleen Ortodoksisen Seurakunnan kirkonkirjoihin</a></h1>
     <p class="text-sm" style="color:#cbd5e1">Ylläpitäjä: Jukka Pajarinen
       (<a class="underline" href="https://github.com/jukkapajarinen/sukututkimus" target="_blank">GitHub</a>)
@@ -50,24 +63,26 @@
 </div>
 <header class="navbar">
   <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-    <form id="search" class="flex flex-1 flex-wrap items-end gap-2 text-sm">
-      <label class="flex flex-col">Sukunimi *
-        <input name="q" required placeholder="Pajarinen, Паяриненъ" class="w-48 rounded border border-gray-700 px-2 py-1.5 text-base text-gray-900"></label>
+    <form id="search" class="grid flex-1 grid-cols-2 items-end gap-2 text-sm sm:flex sm:flex-wrap">
+      <label class="col-span-2 flex flex-col">Sukunimi *
+        <input name="q" required placeholder="Pajarinen, Паяриненъ" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-48"></label>
+      <div class="col-span-2 grid grid-cols-2 gap-2 sm:contents">
       <label class="flex flex-col">Etunimi
-        <input name="etu" placeholder="Ivan, Iivana, Иоаннъ" class="w-40 rounded border border-gray-700 px-2 py-1.5 text-base text-gray-900"></label>
+        <input name="etu" placeholder="Ivan, Iivana, Иоаннъ" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-40"></label>
       <label class="flex flex-col">Syntynyt
-        <input name="s" placeholder="1840-1860" class="w-36 rounded border border-gray-700 px-2 py-1.5 text-base text-gray-900"></label>
+        <input name="s" placeholder="1840-1860" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-36"></label>
       <label class="flex flex-col">Kuollut
-        <input name="k" placeholder="1890-1910" class="w-36 rounded border border-gray-700 px-2 py-1.5 text-base text-gray-900"></label>
+        <input name="k" placeholder="1890-1910" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-36"></label>
       <label class="flex flex-col">Järjestys
-        <select name="j" class="rounded border border-gray-700 bg-white px-2 py-1.5 text-base text-gray-900">
+        <select name="j" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900">
           <option value="syntyma">Syntymä</option><option value="kuolema">Kuolema</option>
           <option value="etunimi">Etunimi</option>
         </select></label>
-      <button class="rounded border border-blue-500 bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500">Hae</button>
+      </div>
+      <button class="col-span-2 rounded border border-blue-500 bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500">Hae</button>
     </form>
   </div>
-  <nav id="tabs" class="mx-auto hidden max-w-6xl gap-1 px-4 text-sm"></nav>
+  <nav id="tabs" class="hscroll mx-auto hidden max-w-6xl gap-1 px-4 text-sm" style="overflow-y:hidden"></nav>
 </header>
 </div>
 <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12">
@@ -1024,6 +1039,9 @@ const viewLink = (href, back, html, p) => {
   return href ? `<a class="text-blue-700 hover:underline" href="${esc(href)}" data-back="${esc(back)}"${tip}>${html}</a>` : `<span${tip}>${html}</span>`;
 };
 
+/** A book's kind from its folder, in words: I_A_KIRKON_PÄÄKIRJAT_HAKEMISTOINEEN -> Kirkon pääkirjat hakemistoineen */
+const bookName = dir => dir.replace(/^\p{Lu}_\p{Lu}_/u, "").replace(/_/g, " ").toLowerCase().replace(/^./, c => c.toUpperCase());
+
 /** Where a record is, as a link to its text: "I A 1298456595, s. 160 (1895 pääkirja)" */
 function where(p, href, back) {
   const ev = EVENTS[p.event] ?? "";
@@ -1116,7 +1134,7 @@ function render(q, f, result) {
     const tree = treeNode(persons, r, seen, match, filtered, state);
     if (!state.hasMatch) continue;
     for (const i of seen) if (!before.has(i)) inTrees.add(i);
-    trees += `<ul class="tree my-3 rounded border border-gray-200 bg-white p-3">${tree}</ul>`;
+    trees += `<div class="overflow-x-auto p-3"><ul class="tree" style="min-width:max-content">${tree}</ul></div>`;
     treeCount++;
   }
   tabs.innerHTML = `<a href="#henkilot" class="tab-link">Henkilöt (${match.size})</a>`
@@ -1124,17 +1142,18 @@ function render(q, f, result) {
     + `<a href="#esiintymat" class="tab-link">Esiintymät (${result.hits.length})</a>`;
 
   // persons: the matches; relatives shown in trees are there too, hidden until linked to
+  let shown = 0;                                   // the visible rows striped: every other one shaded
   const personRows = persons.map((p, i) => i).sort(cmp).map(i => {
     const p = persons[i];
     if (!match.has(i) && !inTrees.has(i)) return "";
     const isMatch = match.has(i);
     return `
-      <details id="p${i}" class="px-3 py-2 ${isMatch ? "" : "extra hidden bg-gray-50"}">
+      <details id="p${i}" class="px-3 py-2 ${isMatch ? (shown++ % 2 ? "stripe" : "") : "extra hidden bg-gray-50"}">
         <summary class="cursor-pointer">
           <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
           <span class="text-gray-600">${esc(lifeSpan(p))}</span>
-          <span class="text-xs text-gray-400">${p.records.length} merkintää${isMatch ? "" : " · ei hakuehdoissa, sukupuusta"}</span>
-          ${p.father !== null ? `<span class="text-xs text-gray-500">· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}
+          <span class="block pl-4 text-xs text-gray-500 sm:inline sm:pl-1"><span class="text-gray-400">${p.records.length} merkintää${isMatch ? "" : " · ei hakuehdoissa, sukupuusta"}</span>
+          ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}</span>
         </summary>
         <ul class="mt-2 space-y-1 pl-4 text-sm">
         ${p.records.map(r => `<li><span class="text-gray-700">${esc(ROLES[r.role] ?? r.role)}</span>
@@ -1156,8 +1175,8 @@ function render(q, f, result) {
     byBook.get(k).push(h);
   }
   const occ = [...byBook].map(([book, hits], bi) => `
-    <details class="mt-2 rounded border border-gray-200 bg-white px-3 py-2" data-book="${bi}">
-      <summary class="cursor-pointer"><span class="font-mono text-sm">${esc(book)}</span>
+    <details class="px-3 py-2" data-book="${bi}">
+      <summary class="cursor-pointer"><span class="font-medium">${esc(bookName(hits[0].page.dir))}</span> <span class="text-sm text-gray-500">kirja ${esc(hits[0].page.book)}</span>
         <span class="text-sm text-gray-400">· ${hits.length} riviä</span></summary>
       <table class="mt-2 w-full text-sm"></table>
     </details>`).join("");
@@ -1174,28 +1193,16 @@ function render(q, f, result) {
     </tr>`;
   }).join(""));
 
-  const years = f.born !== "" || f.died !== "";
   document.getElementById("main").innerHTML = `
-  <section id="tab-henkilot" class="tab mt-6">
-    <h2 class="text-lg font-semibold">Henkilöt</h2>
-    <p class="text-sm text-gray-500">Samannimiset (etunimi + isännimi) on yhdistetty, ellei syntymävuosi eroa yli viidellä vuodella tai lapsena kuolleeksi merkitty tai leskimerkintä osoita kuolleen jo aiemmin.
-      Pelkällä etunimellä mainittu (esim. hakemiston "Jaakko Pajarisen t Kaisa") on yhdistetty isännimelliseen vain, jos samaan aikaan löytyy yksi ainoa sopiva.
-      Vuosi on usein luettelon vuosi, ei tarkka päivä. Avaa rivi nähdäksesi lähteet.
-      ${years ? "Vuosirajaus jättää pois henkilöt, joiden syntymä- tai kuolinvuotta ei löytynyt." : ""}</p>
-    ${match.size ? "" : `<p class="mt-3">Hakuehdot täyttäviä henkilöitä ei löytynyt.</p>`}
-    <div class="mt-3 divide-y divide-gray-200 rounded border border-gray-200 bg-white">${personRows}</div>
+  <section id="tab-henkilot" class="tab mt-4">
+    ${match.size ? "" : `<p class="mb-3">Hakuehdot täyttäviä henkilöitä ei löytynyt.</p>`}
+    <div class="divide-y divide-gray-200 rounded border border-gray-200 bg-white">${personRows}</div>
   </section>
-  <section id="tab-sukupuut" class="tab mt-6">
-    <h2 class="text-lg font-semibold">Sukupuut</h2>
-    <p class="text-sm text-gray-500">Vihreä nimi: mies, vaaleanpunainen: nainen. Yhtenäinen viiva: sukulaisuus lukee merkinnässä (syntyneiden luettelo, hakemisto).
-      Katkoviiva: päätelty isännimestä ja iästä, tai jos samannimisiä on useita, siitä kuka heistä on samalla pääkirjan tai syntyneiden luettelon sivulla. Vain henkilöt, joilla on löydetty lapsia tai vanhempi.
-      ${filtered ? "Näytetään suvut, joissa on hakuehdot täyttävä henkilö (keltainen)." : ""}</p>
-    ${trees || `<p class="mt-3">${filtered ? "Hakuehdot täyttäviä henkilöitä ei löytynyt sukupuista." : "Sukulaisuuksia ei löytynyt."}</p>`}
+  <section id="tab-sukupuut" class="tab mt-4">
+    ${trees ? `<div class="stripes divide-y divide-gray-200 rounded border border-gray-200 bg-white">${trees}</div>` : `<p>${filtered ? "Hakuehdot täyttäviä henkilöitä ei löytynyt sukupuista." : "Sukulaisuuksia ei löytynyt."}</p>`}
   </section>
-  <section id="tab-esiintymat" class="tab mt-6">
-    <h2 class="text-lg font-semibold">Esiintymät</h2>
-    <p class="text-sm text-gray-500">Jokainen rivi, jolla nimi esiintyy. Vie hiiri sivunumeron päälle: näet, onko rivi digihakemistosta vai koneluetusta tekstistä.</p>
-    ${occ}
+  <section id="tab-esiintymat" class="tab mt-4">
+    <div class="stripes divide-y divide-gray-200 rounded border border-gray-200 bg-white">${occ}</div>
   </section>`;
 
   document.querySelectorAll("#tab-esiintymat details").forEach(d => d.addEventListener("toggle", () => {
@@ -1359,16 +1366,18 @@ async function viewer(u) {
   // in the sticky header in place of the search: where one is (search › person › text) and the way back. Back is the browser's
   // own when the viewer was opened from the search in this tab (the search as it was left), else the same search anew.
   const search = document.getElementById("search");
-  search.classList.add("hidden");
+  search.style.display = "none";
   const haku = new URLSearchParams(u.get("haku") || ""), paluu = u.get("paluu") || "henkilot", nimi = u.get("nimi") || "";
   const searchUrl = hash => "./" + (haku.toString() ? "?" + haku : "") + "#" + hash;
   const what = [haku.get("q") || "Pajarinen", haku.get("etu")].filter(Boolean).join(", ");
   search.insertAdjacentHTML("afterend", `
-    <nav class="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+    <nav class="flex min-w-0 flex-1 items-center gap-3 text-sm">
+      <div class="hscroll flex min-w-0 flex-1 items-center gap-x-2 whitespace-nowrap">
       <a href="${esc(searchUrl("henkilot"))}" class="crumb">Haku: ${esc(what)}</a>
       ${nimi ? `<span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><a href="${esc(searchUrl(paluu))}" data-return class="crumb">${esc(nimi)}</a>` : ""}
-      <span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><span class="font-medium text-white">Teksti <span class="note font-normal">(${esc(file.split("/")[2] || "")})</span></span>
-      <a id="back" href="${esc(searchUrl(paluu))}" data-return class="ml-auto rounded border border-blue-500 bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-500">‹ Takaisin</a>
+      <span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><span class="font-medium text-gray-900">Teksti <span class="note font-normal">(${esc(file.split("/")[2] || "")})</span></span>
+      </div>
+      <a id="back" href="${esc(searchUrl(paluu))}" data-return class="flex-none whitespace-nowrap rounded border border-blue-500 bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-500">‹ Takaisin</a>
     </nav>`);
   // Takaisin and the breadcrumb's step back to where the link was (a person, the occurrences) do the same
   for (const a of document.querySelectorAll("a[data-return]")) a.addEventListener("click", e => {
@@ -1387,7 +1396,7 @@ async function viewer(u) {
   const pages = splitPages(text), numbers = [...pages.keys()];
   const kohta = (u.get("kohta") || "").trim();
   let page = +(u.get("nyt") || u.get("sivu") || numbers[0]);       // nyt: the page moved to; sivu: the one linked
-  const kind = dir.replace(/^\p{Lu}_\p{Lu}_/u, "").replace(/_/g, " ").toLowerCase().replace(/^./, c => c.toUpperCase());   // Kirkon pääkirjat hakemistoineen
+  const kind = bookName(dir);
   const linked = +(u.get("sivu") || numbers[0]);
   const scans = await viewerUrls(book);
   const tip = document.createElement("div");
@@ -1417,6 +1426,10 @@ async function viewer(u) {
     });
     return best && score >= Math.max(1, kw.size / 2) ? new Set(best) : out;
   }
+  // a tap elsewhere, or scrolling, closes a line's reading
+  const hideTip = () => { tip.classList.add("hidden"); for (const x of main.querySelectorAll("#text .tapped")) x.classList.remove("tapped"); };
+  document.addEventListener("click", hideTip);
+  window.addEventListener("scroll", hideTip, { passive: true });
   let keys = () => {};
   document.addEventListener("keydown", e => keys(e));
   function show(n) {
@@ -1427,25 +1440,27 @@ async function viewer(u) {
     const here = n === linked;
     document.title = `${kind} ${book}, s. ${n} – Sukunimihaku`;
     const btn = (m, label, key) => m === undefined
-      ? `<span class="rounded border border-gray-200 px-3 py-1 text-gray-300">${label}</span>`
-      : `<button data-go="${m}" title="${key}" class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100">${label}</button>`;
+      ? `<span class="rounded border border-gray-200 px-3 py-1 text-gray-300" aria-hidden="true">${label}</span>`
+      : `<button data-go="${m}" title="${key}" aria-label="${key}" class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100">${label}</button>`;
     main.innerHTML = `
-      <div class="mt-6 rounded border border-gray-200 bg-white p-4">
+      <div class="mt-4 rounded border border-gray-200 bg-white p-3 sm:mt-6 sm:p-4">
         <div class="text-sm text-gray-500">${esc(kind)} · kirja ${esc(book)}</div>
         <h2 class="mt-1 text-xl font-semibold">Sivu ${n} <span class="font-normal text-gray-400">/ ${last}</span></h2>
         <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          ${btn(numbers[i - 1], "‹ Edellinen sivu", "Nuoli vasemmalle")}
-          <form id="goto" class="flex items-center gap-1"><label for="pageno" class="text-gray-600">Sivu</label>
-            <input id="pageno" type="number" min="${numbers[0]}" max="${last}" value="${n}" class="w-20 rounded border border-gray-300 px-2 py-1"></form>
-          ${btn(numbers[i + 1], "Seuraava sivu ›", "Nuoli oikealle")}
+          <div class="flex flex-wrap items-center gap-2">
+            ${btn(numbers[i - 1], "‹ Edellinen sivu", "Edellinen sivu (nuoli vasemmalle)")}
+            <form id="goto" class="flex items-center gap-1"><label for="pageno" class="text-gray-600">Sivu</label>
+              <input id="pageno" type="number" inputmode="numeric" min="${numbers[0]}" max="${last}" value="${n}" class="w-20 rounded bg-white border border-gray-300 px-2 py-1"></form>
+            ${btn(numbers[i + 1], "Seuraava sivu ›", "Seuraava sivu (nuoli oikealle)")}
+          </div>
           ${!here && kohta ? `<button data-go="${linked}" class="rounded border border-yellow-500 bg-yellow-100 px-3 py-1 hover:bg-yellow-200">Linkitetty rivi (s. ${linked})</button>` : ""}
-          <span class="flex-1"></span>
+          <span class="hidden flex-1 sm:block"></span>
           <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(scans[n - 1] || ASTIA + "kortti_aineisto.html?id=" + book)}" target="_blank"
              title="${scans[n - 1] ? "Sivun kuva Astiassa" : "Kirja Astiassa (sivun kuvaa ei tiedetä)"}">Skannaus${EXT}</a>
           <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(url)}" target="_blank">Tekstitiedosto${EXT}</a>
         </div>
       </div>
-      <div id="text" class="mt-3 overflow-x-auto rounded border border-gray-200 bg-white py-2 font-mono text-sm">${lines.map((l, j) =>
+      <div id="text" class="mt-3 overflow-x-auto rounded border border-gray-200 bg-white py-2 font-mono text-xs sm:text-sm">${lines.map((l, j) =>
         `<div class="ln whitespace-pre${hl.has(j) && here ? " hl" : ""}${/\p{Script=Cyrillic}/u.test(l) ? " ru" : ""}" data-i="${j}">${esc(l)}</div>`).join("")}</div>`;
     const go = m => {
       if (!pages.has(m)) return;
@@ -1467,18 +1482,24 @@ async function viewer(u) {
     };
     const lineEls = main.querySelectorAll("#text .ln");
     for (const el of lineEls) {
-      el.addEventListener("mousemove", e => {
-        if (!el.classList.contains("ru") && !el.classList.contains("hl")) return;
+      const showTip = (x0, y0) => {
+        if (!el.classList.contains("ru") && !el.classList.contains("hl")) return false;
         const l = lines[+el.dataset.i];
-        // a highlighted line with its neighbours on the same entry read together
         tip.innerHTML = (/\p{Script=Cyrillic}/u.test(l) ? `<div class="text-gray-500">${esc(latin(l))}</div>` : "")
           + `<div class="mt-1"><span class="text-xs text-gray-500">Suomeksi sana sanalta:</span><br>${esc(readFinnish(l))}</div>`;
         tip.classList.remove("hidden");
-        const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8), y = e.clientY + 18;
+        const x = Math.max(8, Math.min(x0 + 14, window.innerWidth - tip.offsetWidth - 8)), y = y0 + 18;
         tip.style.left = x + "px";
-        tip.style.top = (y + tip.offsetHeight > window.innerHeight ? e.clientY - tip.offsetHeight - 10 : y) + "px";
-      });
+        tip.style.top = (y + tip.offsetHeight > window.innerHeight ? Math.max(8, y0 - tip.offsetHeight - 10) : y) + "px";
+        return true;
+      };
+      el.addEventListener("mousemove", e => { if (e.pointerType !== "touch") showTip(e.clientX, e.clientY); });
       el.addEventListener("mouseleave", () => tip.classList.add("hidden"));
+      el.addEventListener("click", e => {          // a tap: the line's reading, until the next tap elsewhere
+        if (getSelection().toString()) return;
+        e.stopPropagation();
+        if (showTip(e.clientX, e.clientY)) for (const x of lineEls) x.classList.toggle("tapped", x === el);
+      });
     }
     const first = main.querySelector("#text .hl");
     if (first) setTimeout(() => first.scrollIntoView({ block: "center" }), 0);
