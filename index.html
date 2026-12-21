@@ -81,9 +81,9 @@
       <label class="flex flex-col">Etunimi
         <input name="etu" placeholder="Ivan, Iivana, Иоаннъ" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-40"></label>
       <label class="flex flex-col">Syntynyt
-        <input name="s" placeholder="1840-1860" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-36"></label>
+        <input name="s" placeholder="1840-1860" title="1850 (±1 vuosi), =1850 (tarkalleen), 1840-1860, 1840- (alkaen), -1860 (asti), &gt;1840, &lt;1860" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-36"></label>
       <label class="flex flex-col">Kuollut
-        <input name="k" placeholder="1890-1910" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-36"></label>
+        <input name="k" placeholder="1890-1910" title="1850 (±1 vuosi), =1850 (tarkalleen), 1840-1860, 1840- (alkaen), -1860 (asti), &gt;1840, &lt;1860" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-36"></label>
       <label class="flex flex-col">Järjestys
         <select name="j" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900">
           <option value="syntyma">Syntymä</option><option value="kuolema">Kuolema</option>
@@ -953,6 +953,8 @@ const sameLine = (page, at) => {
  * (Pakarinen, Konkanen) are left out.
  */
 function search(q) {
+  surnameShown = {};
+  if (/[*?]/.test(q)) return searchWild(q);
   const qk = surnameKey(q), max = maxDistance(qk);
   const own = [], near = [];
   for (const k of DATA.keys.keys()) {
@@ -961,8 +963,51 @@ function search(q) {
     if (d === 0) own.push(k);
     else if (d === 1 && max >= 1 && misread(qk, k)) near.push(k);
   }
+  return searchKeys(qk, own, near);
+}
+
+/** Letters to compare a pattern with: lower case, Latin, no accents (ä = a) */
+const plain = w => latin(w).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+/** "*" any letters, "?" one: Ja*, *kov, Pa?arinen */
+const wildRe = q => new RegExp("^" + plain(q.trim()).split(/([*?])/).map(x => x === "*" ? ".*" : x === "?" ? "." : reEsc(x)).join("") + "$", "u");
+const WILD_MAX = 60;                             // surnames at most, the most common first: "*nen" would be thousands
+
+/**
+ * A search with wildcards: every surname with a written form that fits, each read and merged on its own (a Jakov Pajarinen is not
+ * a Jakov Pakarinen), then put together. Given names and patronymics that fit are no surnames: Ja* is not Jakov or Jakovlev.
+ */
+function searchWild(q) {
+  const re = wildRe(q), keys = [];
+  for (const [k, words] of DATA.keys) {
+    const fit = words.filter(w => re.test(plain(w)) && !canonGiven(w)[1] && !NOT_GIVEN.has(w.toLowerCase())
+      && !(patronymicGender(w) && canonGiven(canonPatronymic(w))[1]));
+    if (fit.length) keys.push([k, words.reduce((n, w) => n + DATA.words.get(w).pages.length, 0)]);
+  }
+  keys.sort((a, b) => b[1] - a[1]);
+  const persons = [], hits = [], alts = [], done = new Set();
+  let misreadN = 0, n = 0;
+  for (const [k] of keys) {                      // the commonest first, its misread forms with it as in a plain search
+    if (done.has(k)) continue;
+    if (n++ === WILD_MAX) break;
+    const near = keys.map(([x]) => x).filter(x => x !== k && Math.abs(x.length - k.length) <= 1 && maxDistance(k) >= 1
+      && !done.has(x) && levenshtein(k, x) === 1 && misread(k, x));      // among the fitting ones: all keys would be slow
+    done.add(k); near.forEach(x => done.add(x));
+    const r = searchKeys(k, [k], near);
+    if (!r.persons.length) { delete surnameShown[k]; continue; }    // a word that is no one's surname
+    const off = persons.length, shift = i => i === null ? null : i + off;
+    for (const p of r.persons)
+      persons.push(Object.assign(p, { father: shift(p.father), mother: shift(p.mother), children: p.children.map(shift), spouses: p.spouses.map(shift) }));
+    hits.push(...r.hits);
+    if (r.alt) alts.push(r.alt);
+    misreadN += r.misread;
+  }
+  hits.sort((a, b) => pageOrder(a.page.id, b.page.id));
+  return { key: q, hits, persons, alt: alts.join("|"), misread: misreadN, capped: n > WILD_MAX };
+}
+
+/** The persons and lines of one surname: its own keys, and misread keys whose records fit one of its persons */
+function searchKeys(qk, own, near) {
   // each key shown in its most common nominative form (-nen, not -sen), in Latin letters
-  surnameShown = {};
   for (const k of [...own, ...near]) {
     const forms = new Map();
     for (const w of DATA.keys.get(k)) {
@@ -1024,12 +1069,16 @@ function search(q) {
 
 // ---------------------------------------------------------------- filters on the found persons
 
-/** "1850" -> [1849, 1851] (register years are often a year off), "1840-1860" -> [1840, 1860], "12.3.1850" -> the year ±1 */
+/** "1850" -> [1849, 1851] (register years are often a year off), "1840-1860" -> [1840, 1860], "1840-" from, "-1860" up to,
+ *  ">1840", "<=1860" likewise, "=1850" or "12.3.1850" strictly that year */
 function parseYears(s) {
   s = s.trim();
   if (s === "") return null;
   let m = /^(\d{4})\s*[-–]\s*(\d{4})$/.exec(s);
   if (m) return [Math.min(+m[1], +m[2]), Math.max(+m[1], +m[2])];
+  if ((m = /^(?:(\d{4})\s*[-–]|>=?\s*(\d{4}))$/.exec(s))) return [+(m[1] || m[2]) + (s.startsWith(">") && s[1] !== "=" ? 1 : 0), Infinity];
+  if ((m = /^(?:[-–]\s*(\d{4})|<=?\s*(\d{4}))$/.exec(s))) return [-Infinity, +(m[1] || m[2]) - (s.startsWith("<") && s[1] !== "=" ? 1 : 0)];
+  if ((m = /^=\s*(\d{4})$/.exec(s)) || (m = /^\d{1,2}\.\d{1,2}\.(\d{4})$/.exec(s))) return [+m[1], +m[1]];   // strictly that year
   m = /(\d{4})\s*$/.exec(s);
   return m ? [+m[1] - 1, +m[1] + 1] : null;
 }
@@ -1044,8 +1093,10 @@ function givenMatches(wanted, given) {
 
 function filterPersons(persons, f) {
   const born = parseYears(f.born), died = parseYears(f.died), out = new Set();
+  const wild = /[*?]/.test(f.given) ? wildRe(f.given) : null;      // Iv*: the name as shown or as written in any record
   persons.forEach((p, i) => {
-    if (f.given !== "" && !givenMatches(f.given, p.given)) return;
+    if (wild ? !wild.test(plain(p.given)) && !p.records.some(r => wild.test(plain(r.given)))
+             : f.given !== "" && !givenMatches(f.given, p.given)) return;
     if (born && (p.born === null || p.born < born[0] || p.born > born[1])) return;
     if (died && (p.died === null || p.died < died[0] || p.died > died[1])) return;
     out.add(i);
@@ -1249,6 +1300,7 @@ function render(q, f, result) {
   main.className = "w-full flex-1 pb-12";   // the lists from edge to edge, their rows' text in line with the bar's
   main.innerHTML = `
   <section id="tab-henkilot" class="tab mt-4">
+    ${result.capped ? `<p class="wrap mb-3 text-sm text-gray-500">Näytetään ${WILD_MAX} yleisintä sopivaa sukunimeä, tarkenna hakua.</p>` : ""}
     ${match.size ? "" : `<p class="wrap mb-3">Hakuehdot täyttäviä henkilöitä ei löytynyt.</p>`}
     <div class="bleed">${personRows}</div>
   </section>
