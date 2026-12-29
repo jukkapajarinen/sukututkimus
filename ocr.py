@@ -103,12 +103,11 @@ def norm(w):
     return re.sub(r"(nen|ne|sen|selt?l?[ae]|sest?a|sta|ista|n)$", "", w) if len(w) > 6 else w    # case endings
 
 def answer_key(pdf):
-    f = out_path(pdf, "").parent / "digihakemisto.txt"
-    text = f.read_text() if f.exists() else ""
+    f = out_path(pdf, "").parent / "digihakemisto.json"
+    pages = json.loads(f.read_text())["pages"] if f.exists() else {}
     skip = {"sivunumero", "lahde", "sarakeselitykset", "sisallysluettelo"}
-    parts = re.split(r"\[Sivu (\d+)\]", text)
-    key = {int(n): {w for w in map(norm, re.findall(r"[A-ZÅÄÖ][a-zåäö]{4,}", body)) if len(w) > 3} - {norm(x) for x in skip}
-           for n, body in zip(parts[1::2], parts[2::2])}
+    key = {int(n): {w for w in map(norm, re.findall(r"[A-ZÅÄÖ][a-zåäö]{4,}", p.get("text", ""))) if len(w) > 3} - {norm(x) for x in skip}
+           for n, p in pages.items()}
     return {n: names for n, names in key.items() if names}
 
 def score(pdf, pages, upto):
@@ -125,19 +124,47 @@ def score(pdf, pages, upto):
             found += sum(bool(difflib.get_close_matches(w, words, 1, 0.82)) for w in names)
     return found, total
 
-INDEX_COLS = ["Directory", "BookID", "PageCount"]
-
 def write_index():
-    """transcriptions/index.txt: the header of each book's digihakemisto.txt, one book per row, tab-separated."""
+    """transcriptions/index.json: the books, from each book's digihakemisto.json, one book per line."""
     rows = []
-    for f in sorted((ROOT / "transcriptions").glob("*/*/digihakemisto.txt")):
-        head = dict(re.findall(r"^(\w+):[ \t]*(.*)$", f.read_text().split("\n===")[0], re.M))
+    for f in sorted((ROOT / "transcriptions").glob("*/*/digihakemisto.json")):
+        head = json.loads(f.read_text())
         if "Directory" in head and "BookID" in head:
-            rows.append("\t".join(head.get(c, "").strip() for c in INDEX_COLS))
-    write(ROOT / "transcriptions" / "index.txt", "\t".join(INDEX_COLS) + "\n" + "".join(r + "\n" for r in rows))
+            rows.append({k: head.get(k) for k in ("Directory", "BookID", "PageCount")})
+    write(ROOT / "transcriptions" / "index.json",
+          "[\n" + ",\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n]\n")
+    (ROOT / "transcriptions" / "index.txt").unlink(missing_ok=True)
+
+def pass_lines(pages, k, fixes):
+    """{page: lines} of pass k: a line is its cells left to right, a cell [text, confidence, x, y, w, h], the box the
+    line's bounding box on the page image (pixels at 300 dpi, as Astia's image). A reading of several lines is split."""
+    out = {}
+    for n, page in pages.items():
+        lines, row = [], None
+        for l in page["lines"]:
+            t, conf = reading(l, k, fixes.get(n, {}))
+            if not t.strip():
+                continue
+            xs, ys = [p[0] for p in l["poly"]], [p[1] for p in l["poly"]]
+            box = [min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)]
+            for i, part in enumerate(t.replace("\t", " ").split("\n")):
+                cell = [part, round(conf, 3), *box]
+                if i == 0 and row is not None and l["row"] == row:
+                    lines[-1].append(cell)
+                else:
+                    lines.append([cell])
+            row = l["row"]
+        out[n] = lines
+    return out
+
+def pass_json(head, lines):
+    """The pass as JSON: one text line of the page per line of the file, so that a new pass shows as a readable diff"""
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    pages = ",\n".join(f"{dump(str(n))}:[" + ",".join("\n" + dump(l) for l in ls) + ("\n]" if ls else "]") for n, ls in lines.items())
+    return "{\n" + "".join(f"{dump(k)}:{dump(v)},\n" for k, v in head.items()) + '"pages":{\n' + pages + "\n}}\n"
 
 def publish(pdf):
-    """Write each pass's text to ocr-pass-<k>.txt and mark the latest pass that does not score clearly worse."""
+    """Write each pass to ocr-pass-<k>.json and mark the latest pass that does not score clearly worse."""
     pages, fixes = load_pages(pdf.stem), corrections(pdf)
     if not pages:
         return
@@ -147,25 +174,16 @@ def publish(pdf):
     best = max(i for i in range(last) if scores[i][0] >= top - max(1, scores[i][1] // 100)) + 1
     src = ROOT / "books" / "sources" / f"{pdf.stem}.sh"
     src = re.search(r"^# Source:\s*(.+)$", src.read_text(), re.M) if src.exists() else None
-    head = [f"Directory: {pdf.parent.name}", f"BookID: {pdf.stem}", f"PageCount: {page_count(pdf)}",
-            f"Source: {src[1].strip() if src else 'astia.narc.fi (Kansallisarkisto)'}", "==="]
+    folder = out_path(pdf, "").parent
     for k in range(1, last + 1):
-        lines = head + [f"{pdf.stem}: pass {k} of {last}" + (" (best)" if k == best else f", best is pass {best}")
-                 + f", {len(pages)} pages read. [?] = uncertain. Machine-read: check against the scan."]
-        for n, page in pages.items():
-            lines.append(f"\n[Sivu {n}]\n")
-            row = None
-            for l in page["lines"]:
-                text, conf = reading(l, k, fixes.get(n, {}))
-                if not text:
-                    continue
-                text += " [?]" if conf < DOUBT else ""
-                if row is not None and l["row"] == row:
-                    lines[-1] += "\t" + text
-                else:
-                    lines.append(text)
-                row = l["row"]
-        write(out_path(pdf, "").parent / f"ocr-pass-{k}.txt", "\n".join(lines) + "\n")
+        head = {"Directory": pdf.parent.name, "BookID": pdf.stem, "PageCount": page_count(pdf),
+                "Source": src[1].strip() if src else "astia.narc.fi (Kansallisarkisto)",
+                "pass": k, "passes": last, "best": best, "pagesRead": len(pages), "doubt": DOUBT,
+                "note": "Machine-read: check against the scan. pages: {page: lines}, a line its cells left to right, "
+                        "a cell [text, confidence, x, y, w, h]; below doubt = uncertain; the box in pixels of the 300 dpi page image."}
+        write(folder / f"ocr-pass-{k}.json", pass_json(head, pass_lines(pages, k, fixes)))
+    for old in [*folder.glob("ocr-pass-*.txt")]:        # the former text and box files
+        old.unlink()
     conf = [reading(l, best, fixes.get(n, {}))[1] for n, p in pages.items() for l in p["lines"]]
     for k, (f, t) in enumerate(scores, 1):
         print(f"  {pdf.stem} pass {k}: " + (f"{f}/{t} indexed names found ({f / t:.1%})" if t else "no index names to check against")
@@ -579,7 +597,7 @@ def main():
             a, b = int(m[1]), int(m[2] or m[1])
         files = [page_file(pdf.stem, n) for n in range(a, b + 1)]
         least = 0 if not all(f.exists() for f in files) else min(json.loads(f.read_text())["passes"] for f in files)
-        if least and not (out_path(pdf, "").parent / f"ocr-pass-{least}.txt").exists():
+        if least and not (out_path(pdf, "").parent / f"ocr-pass-{least}.json").exists():
             publish(pdf)        # read in full, but stopped (reboot, kill -9) before its text was written
         plan.append((least, b - a, pdf, list(range(a, b + 1))))
     # all books advance together: the least-read first, short books before long ones

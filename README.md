@@ -11,7 +11,7 @@ Pajarisen suvun tutkimus Taipaleen ortodoksisen seurakunnan kirkonkirjoista. Vap
 | I H – Muut luettelot | 2 |
 | I J – Väestörekisteri-ilmoitukset (1809–1919) | 21 |
 
-Kirjaluettelo: `transcriptions/index.txt`. Lataus: `books/sources/<kirja>.sh`.
+Kirjaluettelo: `transcriptions/index.json`. Lataus: `books/sources/<kirja>.sh`.
 
 ## Hakusivu
 
@@ -44,7 +44,7 @@ tail -f ocr-data/run.log     # käynnissä olevan ajon eteneminen
 pkill -f '/bin/python3? [.]/ocr[.]py'   # pysäytä; jatkuu samasta kohdasta
 ```
 
-Tulos: `transcriptions/<sarja>/<kirja>/ocr-pass-<n>.txt`, yksi tiedosto kierrosta kohden; paras on merkitty ensimmäiselle riville. `[?]` = epävarma, sarkain = seuraava solu.
+Tulos: `transcriptions/<sarja>/<kirja>/ocr-pass-<n>.json`, yksi tiedosto kierrosta kohden; `best` kertoo parhaan kierroksen. Sivun rivit ovat soluja vasemmalta oikealle, solu `[teksti, varmuus, x, y, l, k]`: varmuus alle `doubt` = epävarma, ja laatikko on rivin paikka sivun kuvassa (pikseleinä, 300 dpi, kuten Astian kuva). Hakusivu näyttää laatikoiden avulla löydetyn rivin ja nimen skannauksessa. `./ocr.py report` kirjoittaa tiedostot uudelleen ilman OCR:ää.
 
 Jokainen kierros lukee epävarmat rivit uudelleen ja oppii varmoista riveistä. Kierroksia verrataan digihakemiston nimiin, ja paras merkitään. Korjaukset kirjoitetaan tiedostoon `<kirja>.corrections.tsv` (sivu, teksti tulosteessa, oikea teksti), ja seuraavat kierrokset oppivat niistä.
 

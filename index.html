@@ -42,11 +42,12 @@
     details.stripe, .stripes > :nth-child(even), #tab-esiintymat tbody tr:nth-child(even) { background: #f3f4f6; }
     .stripes > :nth-child(even) tbody tr:nth-child(odd) { background: #fff; }   /* a shaded book: its rows the other way round */
     #tab-esiintymat tr[data-href]:hover, .stripes > :nth-child(even) tr[data-href]:hover { background: #eff6ff; }
-    /* result lists from edge to edge; a row's text starts where the bar's does (max-w-6xl, px-4, plus the row's own .75rem) */
+    /* the page as wide as the window; result rows' text a little in from the bar's (px-4, plus the row's own .75rem) */
     .bleed { border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
     .bleed > * + * { border-top: 1px solid #e5e7eb; }
-    .bleed > * { padding-left: max(1rem, calc((100% - 72rem) / 2 + 1.75rem)); padding-right: max(1rem, calc((100% - 72rem) / 2 + 1.75rem)); }
-    .wrap { max-width: 72rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+    .bleed > * { padding-left: 1rem; padding-right: 1rem; }
+    @media (min-width: 640px) { .bleed > * { padding-left: 1.75rem; padding-right: 1.75rem; } }
+    .wrap { padding-left: 1rem; padding-right: 1rem; }
     html { scrollbar-gutter: stable; }
     .bleed > * { scroll-margin-top: 1rem; }
     @media (min-width: 768px) { .bleed > * { scroll-margin-top: 13rem; } }   /* below the sticky header */   /* the page does not shift sideways when a short tab has no scrollbar */
@@ -56,15 +57,34 @@
     #text .ln { padding: 0 .5rem; border-left: 3px solid transparent; min-height: 1.25rem; }
     #text .ln.ru:hover, #text .ln.hl:hover { background: #eff6ff; }
     #text .ln.hl { background: #fef08a; border-left-color: #ca8a04; }
+    #text .ln.hl mark { background: #f59e0b; color: #111827; font-weight: 600; border-radius: 2px; padding: 0; }
     #tip { position: fixed; z-index: 50; max-width: min(36rem, calc(100vw - 16px)); pointer-events: none; }
     #text .ln.ru, #text .ln.hl { cursor: pointer; }
     #text .ln.tapped { background: #dbeafe; }
+    #text { max-height: 70vh; overflow-y: auto; position: relative; }
+    /* wide screens: the text and the scan side by side, filling the window below the page's header */
+    @media (min-width: 1024px) {
+      #panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; height: var(--pane-h, 70vh); }
+      #panes > * { margin-top: 0; min-height: 0; grid-row: 1; }
+      #panes > #text { grid-column: 1; max-height: none; }
+      #panes > #scanWrap { grid-column: 2; display: flex; flex-direction: column; }
+      #panes #scan { height: auto; flex: 1; min-height: 0; }
+    }
+    /* the scan of the page, the linked line and the name boxed on it */
+    #scan { height: 50vh; overflow: auto; background: #e5e7eb; overscroll-behavior: contain; }
+    #scan .page { position: relative; }
+    #scan img { display: block; width: 100%; height: 100%; }
+    #scan svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #scan rect { vector-effect: non-scaling-stroke; stroke-width: 2px; }
+    #scan rect.line { fill: rgba(250, 204, 21, .22); stroke: #ca8a04; }
+    #scan rect.name { fill: rgba(245, 158, 11, .35); stroke: #b45309; stroke-width: 3px; }
+    #scan rect.pick { fill: rgba(96, 165, 250, .18); stroke: #2563eb; }
   </style>
 </head>
 <body class="flex min-h-screen flex-col bg-white text-gray-900"><!-- the footer at the bottom even on a short page -->
 <div class="z-10 md:sticky md:top-0"><!-- the title and the search (or the text viewer's way back) stay on top; on a phone they scroll away -->
 <div class="titlebar text-white">
-  <div class="hscroll mx-auto max-w-6xl whitespace-nowrap px-4 py-3">
+  <div class="hscroll whitespace-nowrap px-4 py-3">
     <h1 class="text-lg font-semibold"><a href="./" class="hover:underline">Sukunimihaku Taipaleen Ortodoksisen Seurakunnan kirkonkirjoihin</a></h1>
     <p class="text-sm" style="color:#cbd5e1">Ylläpitäjä: Jukka Pajarinen
       (<a class="underline" href="https://github.com/jukkapajarinen/sukututkimus" target="_blank">GitHub</a>)
@@ -73,7 +93,7 @@
   </div>
 </div>
 <header class="navbar">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+  <div class="flex flex-wrap items-center gap-4 px-4 py-3">
     <form id="search" class="grid flex-1 grid-cols-2 items-end gap-2 text-sm sm:flex sm:flex-wrap">
       <label class="col-span-2 flex flex-col">Sukunimi *
         <input name="q" required placeholder="Pajarinen, Паяриненъ" class="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-base text-gray-900 sm:w-48"></label>
@@ -93,10 +113,10 @@
       <button class="col-span-2 rounded border border-blue-500 bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-500"><svg class="-mt-0.5 mr-1.5 inline-block h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>Hae</button>
     </form>
   </div>
-  <nav id="tabs" class="hscroll mx-auto hidden max-w-6xl gap-1 px-4 text-sm" style="overflow-y:hidden"></nav>
+  <nav id="tabs" class="hscroll hidden gap-1 px-4 text-sm" style="overflow-y:hidden"></nav>
 </header>
 </div>
-<main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12">
+<main id="main" class="w-full flex-1 px-4 pb-12">
   <div id="loading" class="mt-24 flex flex-col items-center gap-3 text-gray-600">
     <svg class="h-8 w-8 animate-spin text-blue-600" width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/>
@@ -112,8 +132,8 @@
 /*
  * Sukunimihaku in the browser, no server code: works on GitHub Pages or any static file server.
  *
- * On load it reads transcriptions/index.txt (the books), then each book's digihakemisto.txt (hand-made index)
- * and its best ocr-pass-<k>.txt (machine-read text; ocr-pass-1.txt says which pass is best), and indexes every
+ * On load it reads transcriptions/index.json (the books), then each book's digihakemisto.json (hand-made index)
+ * and its best ocr-pass-<k>.json (machine-read text; ocr-pass-1.json says which pass is best), and indexes every
  * capitalised word. A search then
  *   1. finds the surname's forms: Finnish, Russian/Cyrillic, inflected, and (to tick on) slightly misread ones,
  *   2. reads the persons out of the pages where they occur, with birth/death years,
@@ -368,16 +388,28 @@ function yearOf(text) {
 
 const fileUrl = (...parts) => parts.map(encodeURIComponent).join("/");
 const fetchText = url => fetch(url).then(r => r.ok ? r.text() : null, () => null);
+const fetchJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+
+/**
+ * An ocr-pass-<k>.json read: each page's text (a line's cells joined by tabs, " [?]" after an uncertain one), and beside it
+ * each line's cells as boxes [x, y, w, h] on the page image
+ */
+function readOcr(j) {
+  const pages = new Map(), boxes = new Map();
+  for (const [n, lines] of Object.entries(j?.pages ?? {})) {
+    pages.set(+n, lines.map(cs => cs.map(c => c[0] + (c[1] < j.doubt ? " [?]" : "")).join("\t")).join("\n"));
+    boxes.set(+n, lines.map(cs => cs.map(c => c.slice(2))));
+  }
+  return { pages, boxes };
+}
 
 const DATA = { pages: [], words: new Map(), keys: null, books: 0, loaded: 0, bytes: 0, ocrPage: new Map() };   // ocrPage: "book:page" -> the OCR page
 
 /** Every page of every book, and for each capitalised word the pages it is on */
 async function loadAll() {
-  const index = await fetchText("transcriptions/index.txt");
-  if (!index) throw new Error("transcriptions/index.txt puuttuu");
-  const [cols, ...rows] = index.split("\n").filter(Boolean).map(r => r.replace(/\r$/, "").split("\t"));
-  const books = rows.map(r => Object.fromEntries(cols.map((c, i) => [c, r[i] || ""])))
-    .sort((a, b) => a.Directory.localeCompare(b.Directory) || a.BookID.localeCompare(b.BookID));
+  const index = await fetchJson("transcriptions/index.json");
+  if (!index) throw new Error("transcriptions/index.json puuttuu");
+  const books = index.sort((a, b) => a.Directory.localeCompare(b.Directory) || a.BookID.localeCompare(b.BookID));
   DATA.books = books.length;
   document.getElementById("bookCount").textContent = ` (${books.length} kirjaa)`;
   const texts = new Array(books.length);
@@ -385,15 +417,15 @@ async function loadAll() {
   async function worker() {        // a few downloads at a time
     while (next < books.length) {
       const i = next++, b = books[i], base = ["transcriptions", b.Directory, b.BookID];
-      const [hak, first] = await Promise.all([fetchText(fileUrl(...base, "digihakemisto.txt")), fetchText(fileUrl(...base, "ocr-pass-1.txt"))]);
+      const [hak, first] = await Promise.all([fetchJson(fileUrl(...base, "digihakemisto.json")), fetchJson(fileUrl(...base, "ocr-pass-1.json"))]);
       let ocr = first, pass = first ? 1 : 0;
-      const best = first && /best is pass (\d+)/.exec(first.split("\n", 8).join("\n"));
-      if (best) {
-        const better = await fetchText(fileUrl(...base, `ocr-pass-${best[1]}.txt`));
-        if (better) { ocr = better; pass = +best[1]; }
+      if (first && first.best > 1) {
+        const better = await fetchJson(fileUrl(...base, `ocr-pass-${first.best}.json`));
+        if (better) { ocr = better; pass = first.best; }
       }
+      ocr = ocr && readOcr(ocr).pages;
       texts[i] = { b, hak, ocr, pass };
-      DATA.loaded++; DATA.bytes += (hak?.length || 0) + (ocr?.length || 0);
+      DATA.loaded++; DATA.bytes += (hak ? Object.values(hak.pages).reduce((n, p) => n + (p.text?.length || 0), 0) : 0) + (ocr ? [...ocr.values()].reduce((n, t) => n + t.length, 0) : 0);
       status(`Ladataan koneluettuja kirjoja ${DATA.loaded}/${DATA.books} (${(DATA.bytes / 1e6).toFixed(0)} Mt)…`);
     }
   }
@@ -423,15 +455,15 @@ function addPage(page) {
 
 function addBook(dir, book, hak, ocr, pass) {
   const labels = new Map();
-  if (hak) for (const [n, text] of splitPages(hak)) {
-    const label = text.replace(/^Sivunumero:.*$/gm, "").trim();
+  if (hak) for (const [n, p] of Object.entries(hak.pages)) {       // a page's label in the index; its page number left out
+    const label = (p.text ?? "").trim();
     if (label === "") continue;
-    labels.set(n, label);
-    addPage({ kind: "hak", dir, book, pass: 0, page: n, year: yearOf(label), event: eventOf(label, dir), text: label });
+    labels.set(+n, label);
+    addPage({ kind: "hak", dir, book, pass: 0, page: +n, year: yearOf(label), event: eventOf(label, dir), text: label });
   }
   if (!ocr) return;
   let year = null, event = "";
-  for (const [n, raw] of splitPages(ocr)) {
+  for (const [n, raw] of ocr) {
     const text = dehyphenate(raw);
     const head = text.split("\n").slice(0, 12).join("\n");
     const label = labels.get(n) || "";
@@ -1114,12 +1146,12 @@ const ROLES = { born: "syntyi", died: "kuoli", married: "vihitty / kuulutettu", 
  * The address of a page's text in the viewer (this page with ?teksti=), the line to show highlighted. The viewer is told
  * the search and where in it the link was (a person, or the occurrences) to return there; the scan is linked from it.
  */
-function viewUrl(p, line = "", from = { hash: "esiintymat", label: "Esiintymät" }) {
+function viewUrl(p, line = "", from = { hash: "esiintymat", label: "Esiintymät" }, names = []) {
   if (p.kind === "hak") p = DATA.ocrPage.get(p.book + ":" + p.page);   // an index entry: the same page as read from the scan
   if (!p) return null;                                                  // (none for a book not read by OCR)
   const file = "ocr-pass-" + p.pass;
   return "?" + new URLSearchParams({ teksti: `${p.dir}/${p.book}/${file}`, sivu: p.page, ...(line ? { kohta: line.trim().slice(0, 300) } : {}),
-                                     haku: location.search.slice(1), paluu: from.hash, nimi: from.label });
+                                     ...(names.filter(Boolean).length ? { nimet: names.filter(Boolean).join(" ") } : {}), haku: location.search.slice(1), paluu: from.hash, nimi: from.label });
 }
 /** A source as a link to its text; the tooltip tells where the record was read: the hand-made index or the OCR text */
 const sourceTip = p => "Lähde: " + (p.kind === "hak" ? "digihakemisto" : "koneluettu teksti");
@@ -1259,7 +1291,7 @@ function render(q, f, result) {
             · ${esc([r.given, r.pat, r.sur].join(" ").trim())}
             ${r.note ? `· <span class="text-gray-600">${esc(r.note)}</span>` : ""}
             · ${where(r.page, viewUrl(r.page, r.page.kind === "hak" ? [r.given, r.pat, r.sur].join(" ") : r.page.text.slice(...sameLine(r.page, r.at)),
-                                      { hash: "p" + i, label: p.name }), "p" + i)}</li>`).join("")}
+                                      { hash: "p" + i, label: p.name }, [r.given, r.pat, r.sur]), "p" + i)}</li>`).join("")}
         ${p.children.length ? `<li>Lapset: ${p.children.map(c => `<a class="${genderText(persons[c].gender) || "text-blue-700"} hover:underline" href="#p${c}">${esc(persons[c].name)}</a>`).join(", ")}</li>` : ""}
         </ul>
       </details>`;
@@ -1286,7 +1318,8 @@ function render(q, f, result) {
   const reMark = new RegExp(`(?<!\\p{L})(?:${result.alt || "(?!)"})(?!\\p{L})`, "gu");
   const reNear = new RegExp(`(?:\\p{Lu}\\p{L}*\\.?\\s+){0,2}(?:${result.alt || "(?!)"})(?!\\p{L})`, "u");   // an index line's name: up to 2 words + surname
   const bookRows = [...byBook.values()].map(hits => () => hits.map(({ page: p, line }) => {
-    const href = viewUrl(p, p.kind === "hak" ? (reNear.exec(line)?.[0] ?? line) : line);
+    const near = p.kind === "hak" ? reNear.exec(line)?.[0] : null;     // the name: an index line's words before the surname too
+    const href = viewUrl(p, near ?? line, undefined, near ? near.split(/\s+/) : line.match(reMark) ?? []);
     return `
     <tr class="border-t border-gray-100 align-top${href ? " cursor-pointer hover:bg-blue-50" : ""}"${href ? ` data-href="${esc(href)}" title="${esc(sourceTip(p))}"` : ""}>
       <td class="whitespace-nowrap py-1 pr-3 text-gray-600">${viewLink(href, "esiintymat", `s. ${p.page}`, p)}
@@ -1429,10 +1462,11 @@ document.getElementById("tabs").addEventListener("click", e => {   // the open t
 // the scan: the page in the archive's viewer. Its file id is in books/sources/<book>.sh, one curl line per page:
 // curl -o '177.jpg' 'https://astia.narc.fi/uusiastia/ws/getFile.php?fileId=9171120001&aineistoId=1298460693'
 const ASTIA = "https://astia.narc.fi/uusiastia/";
-const sources = new Map();
+const sources = new Map();   // book -> its pages in Astia: the viewer, and the image itself
 function viewerUrls(book) {
   if (!sources.has(book)) sources.set(book, fetchText(`books/sources/${encodeURIComponent(book)}.sh`).then(sh =>
-    sh ? [...sh.matchAll(/^curl\s.*?fileId=(\d+)&aineistoId=(\d+)/gm)].map(m => `${ASTIA}viewer/?fileId=${m[1]}&aineistoId=${m[2]}`) : []));
+    sh ? [...sh.matchAll(/^curl\s.*?fileId=(\d+)&aineistoId=(\d+)/gm)].map(m => ({ view: `${ASTIA}viewer/?fileId=${m[1]}&aineistoId=${m[2]}`,
+                                                                              img: `${ASTIA}ws/getFile.php?fileId=${m[1]}&aineistoId=${m[2]}` })) : []));
   return sources.get(book);
 }
 
@@ -1525,17 +1559,18 @@ async function viewer(u) {
   });
   if (!/^[^/.][^/]*\/\d+\/ocr-pass-\d+$/u.test(file)) { main.innerHTML = `<p class="mt-6">Tuntematon tiedosto.</p>`; return; }
   const [dir, book, name] = file.split("/");
-  const url = fileUrl("transcriptions", dir, book, name + ".txt");
+  const url = fileUrl("transcriptions", dir, book, name + ".json");
   status("Ladataan tekstiä…");
-  const text = await fetchText(url);
+  const json = await fetchJson(url);
   status("");
-  if (!text) { main.innerHTML = `<p class="mt-6">Tiedostoa ${esc(file)} ei löytynyt.</p>`; return; }
-  const pages = splitPages(text), numbers = [...pages.keys()];
+  if (!json) { main.innerHTML = `<p class="mt-6">Tiedostoa ${esc(file)} ei löytynyt.</p>`; return; }
+  const { pages, boxes: boxPages } = readOcr(json), numbers = [...pages.keys()];   // the text, and where its lines are on the scan
   const kohta = (u.get("kohta") || "").trim();
   let page = +(u.get("nyt") || u.get("sivu") || numbers[0]);       // nyt: the page moved to; sivu: the one linked
   const kind = bookName(dir);
   const linked = +(u.get("sivu") || numbers[0]);
   const scans = await viewerUrls(book);
+  let zoom = null;                                                 // the scan's scale, kept from page to page once chosen
   const tip = document.createElement("div");
   tip.id = "tip"; tip.className = "hidden rounded border border-gray-300 bg-white p-3 text-sm shadow-lg";
   document.body.appendChild(tip);
@@ -1543,6 +1578,16 @@ async function viewer(u) {
   const norm = s => s.replace(/\s+/g, " ").trim();
   // words as names: the same name in Finnish index spelling or Russian (Jakov = Яковъ, Bajarine = Баяриненъ) is one word
   const words = s => new Set((s.match(/\p{L}{3,}/gu) || []).map(w => { const [c, g] = canonGiven(w); return g ? c : surnameKey(w); }));
+  // the found name's words (given name, patronymic, surname as written in the record or line), and the searched surname
+  const nameKeys = words(u.get("nimet") || "");
+  if (haku.get("q") && !/[*?]/.test(haku.get("q"))) nameKeys.add(surnameKey(haku.get("q")));
+  const isName = w => {
+    if (w.length < 3) return false;
+    const [c, g] = canonGiven(w), k = g ? c : surnameKey(w);
+    return nameKeys.has(k) || (!g && [...nameKeys].some(n => n.length >= 4 && Math.abs(n.length - k.length) <= 1 && misread(n, k)));
+  };
+  /** a linked line with the name's words marked */
+  const markNames = l => l.split(/(\p{L}+)/u).map((x, j) => j % 2 && isName(x) ? `<mark>${esc(x)}</mark>` : esc(x)).join("");
   /** the lines of the page that are the one linked to: the same line, or the one sharing most of its words */
   function marked(lines) {
     if (!kohta) return new Set();
@@ -1572,6 +1617,9 @@ async function viewer(u) {
   function show(n) {
     page = n;
     const lines = (pages.get(n) ?? "").split("\n"), hl = marked(lines);
+    // each line's cells as boxes on the scan [x, y, w, h]
+    const bx = boxPages.get(n) ?? [];
+    const cells = bx.length && bx.length === lines.length ? bx : null;
     const i = numbers.indexOf(n);
     const last = numbers[numbers.length - 1];
     const here = n === linked;
@@ -1592,13 +1640,27 @@ async function viewer(u) {
           </div>
           ${!here && kohta ? `<button data-go="${linked}" class="rounded border border-yellow-500 bg-yellow-100 px-3 py-1 hover:bg-yellow-200">Linkitetty rivi (s. ${linked})</button>` : ""}
           <span class="hidden flex-1 sm:block"></span>
-          <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(scans[n - 1] || ASTIA + "kortti_aineisto.html?id=" + book)}" target="_blank"
-             title="${scans[n - 1] ? "Sivun kuva Astiassa" : "Kirja Astiassa (sivun kuvaa ei tiedetä)"}">Skannaus${EXT}</a>
-          <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(url)}" target="_blank">Tekstitiedosto${EXT}</a>
+          <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(scans[n - 1]?.view || ASTIA + "kortti_aineisto.html?id=" + book)}" target="_blank"
+             title="${scans[n - 1] ? "Sivun kuva Astiassa" : "Kirja Astiassa (sivun kuvaa ei tiedetä)"}">Skannaus Astiassa${EXT}</a>
+          <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(url)}" target="_blank" title="Koneluettu teksti ja rivien paikat kuvassa">Tiedosto (JSON)${EXT}</a>
         </div>
       </div>
+      <div id="panes" class="mt-3">
+      ${scans[n - 1] ? `<div id="scanWrap" class="overflow-hidden rounded border border-gray-200 bg-white">
+        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 px-3 py-1.5 text-sm">
+          <span class="font-medium">Skannaus</span>
+          <span class="text-xs text-gray-500">${cells ? "Napauta tekstin riviä nähdäksesi sen kuvassa." : "Rivien paikkoja kuvassa ei ole tälle sivulle."}</span>
+          <span class="flex-1"></span>
+          <button data-zoom="0.7" class="rounded border border-gray-300 bg-white px-2.5 py-0.5 hover:bg-gray-100" title="Loitonna" aria-label="Loitonna">−</button>
+          <button data-zoom="1.4" class="rounded border border-gray-300 bg-white px-2.5 py-0.5 hover:bg-gray-100" title="Lähennä" aria-label="Lähennä">+</button>
+          <button data-zoom="fit" class="rounded border border-gray-300 bg-white px-2.5 py-0.5 hover:bg-gray-100">Koko sivu</button>
+        </div>
+        <div id="scan"><div class="page"><img alt="Sivun ${n} skannaus" src="${esc(scans[n - 1].img)}"><svg></svg></div></div>
+      </div>` : ""}
       <div id="text" class="mt-3 overflow-x-auto rounded border border-gray-200 bg-white py-2 font-mono text-xs sm:text-sm">${lines.map((l, j) =>
-        `<div class="ln whitespace-pre${hl.has(j) && here ? " hl" : ""}${/\p{Script=Cyrillic}/u.test(l) ? " ru" : ""}" data-i="${j}">${esc(l)}</div>`).join("")}</div>`;
+        `<div class="ln whitespace-pre${hl.has(j) && here ? " hl" : ""}${/\p{Script=Cyrillic}/u.test(l) ? " ru" : ""}" data-i="${j}">${hl.has(j) && here ? markNames(l) : esc(l)}</div>`).join("")}</div>
+      </div>`;
+    fitPanes();
     const go = m => {
       if (!pages.has(m)) return;
       if (m === linked) u.delete("nyt"); else u.set("nyt", m);
@@ -1638,8 +1700,79 @@ async function viewer(u) {
         if (showTip(e.clientX, e.clientY)) for (const x of lineEls) x.classList.toggle("tapped", x === el);
       });
     }
-    const first = main.querySelector("#text .hl");
-    if (first) setTimeout(() => first.scrollIntoView({ block: "center" }), 0);
+    const textBox = main.querySelector("#text"), first = textBox.querySelector(".hl");
+    if (first) setTimeout(() => { textBox.scrollTop = first.offsetTop - textBox.clientHeight / 2; }, 0);
+    scan(n, lines, here ? [...hl] : [], cells);
+  }
+
+  /** Side by side, the panes as tall as the window leaves below the page's header (at least 24rem) */
+  function fitPanes() {
+    const panes = main.querySelector("#panes");
+    if (!panes) return;
+    const top = panes.getBoundingClientRect().top + window.scrollY;
+    panes.style.setProperty("--pane-h", Math.max(384, window.innerHeight - top - 16) + "px");
+  }
+  window.addEventListener("resize", fitPanes);
+
+  /** The scan: the linked lines boxed, the name's words in them more strongly; a line tapped in the text boxed in blue */
+  function scan(n, lines, hlLines, cells) {
+    const box = main.querySelector("#scan");
+    if (!box) return;
+    const img = box.querySelector("img"), svg = box.querySelector("svg"), page = box.querySelector(".page");
+    let picked = null, W = 0, H = 0;
+    // a cell's name words: their share of the cell's letters taken as their share of its width
+    const nameRects = j => cells[j].length !== lines[j].split("\t").length ? [] : lines[j].split("\t").flatMap((t, c) => {
+      const [x, y, w, h] = cells[j][c], len = t.replace(/ \[\?\]$/, "").length || 1;
+      return [...t.matchAll(/\p{L}+/gu)].filter(m => isName(m[0])).map(m => [x + w * m.index / len, y, w * m[0].length / len, h]);
+    });
+    const rect = ([x, y, w, h], cls, pad = 8) => `<rect class="${cls}" x="${x - pad}" y="${y - pad}" width="${w + 2 * pad}" height="${h + 2 * pad}" rx="6"/>`;
+    const draw = () => {
+      if (!cells) return;
+      svg.innerHTML = hlLines.flatMap(j => cells[j].map(b => rect(b, "line"))).join("")
+        + hlLines.flatMap(j => nameRects(j).map(b => rect(b, "name", 4))).join("")
+        + (picked !== null && !hlLines.includes(picked) ? cells[picked].map(b => rect(b, "pick")).join("") : "");
+    };
+    // the area to show: the lines' boxes together
+    const area = js => {
+      const bs = cells ? js.flatMap(j => cells[j]) : [];
+      if (!bs.length) return null;
+      const x0 = Math.min(...bs.map(b => b[0])), y0 = Math.min(...bs.map(b => b[1]));
+      return [x0, y0, Math.max(...bs.map(b => b[0] + b[2])) - x0, Math.max(...bs.map(b => b[1] + b[3])) - y0];
+    };
+    const fit = () => Math.min(box.clientWidth / W, box.clientHeight / H);
+    const setZoom = (z, cx, cy) => {              // cx, cy: the image point kept in the middle
+      zoom = Math.max(fit(), Math.min(1, z));
+      page.style.width = W * zoom + "px"; page.style.height = H * zoom + "px";
+      box.scrollLeft = cx * zoom - box.clientWidth / 2; box.scrollTop = cy * zoom - box.clientHeight / 2;
+    };
+    const centre = () => [(box.scrollLeft + box.clientWidth / 2) / zoom, (box.scrollTop + box.clientHeight / 2) / zoom];
+    const showArea = a => {
+      if (!a) return;
+      const z = zoom ?? Math.min(0.5, box.clientWidth / (a[2] * 1.2));      // first time: the line across the view
+      setZoom(z, a[0] + a[2] / 2, a[1] + a[3] / 2);
+    };
+    const ready = () => {
+      W = img.naturalWidth; H = img.naturalHeight;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      draw();
+      const a = area(hlLines);
+      if (a) showArea(a); else setZoom(zoom ?? fit(), W / 2, H / 2);
+    };
+    if (img.complete && img.naturalWidth) ready(); else img.addEventListener("load", ready);
+    img.addEventListener("error", () => { box.innerHTML = `<p class="p-3 text-sm text-gray-600">Kuvaa ei saatu Astiasta. Avaa se linkistä Skannaus Astiassa.</p>`; });
+    for (const b of main.querySelectorAll("[data-zoom]")) b.addEventListener("click", () => {
+      if (!W) return;
+      if (b.dataset.zoom === "fit") setZoom(fit(), W / 2, H / 2);
+      else { const [cx, cy] = centre(); setZoom(zoom * +b.dataset.zoom, cx, cy); }
+    });
+    // a tap on a line of the text: that line on the scan
+    main.querySelector("#text").addEventListener("click", e => {
+      const el = e.target.closest(".ln");
+      if (!el || !cells || !W || getSelection().toString()) return;
+      picked = +el.dataset.i;
+      draw();
+      showArea(area([picked]));
+    }, true);                                      // before the line's own handler, which keeps the tap to itself
   }
   show(pages.has(page) ? page : numbers[0]);
 }
