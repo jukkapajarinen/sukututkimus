@@ -258,6 +258,7 @@ const GIVEN = {
     Varvara: "varvara",
     Hilma: "hilma",
     Riitta: "riitta ritta",
+    Henriikka: "henriikka henrika henriha hentriikka",
     Olga: "olga",
     Lidija: "lidija lidia",
     Aleksandra: "aleksandra",
@@ -300,8 +301,9 @@ function canonPatronymic(raw) {
   else
     f = f.replace(/(?:npoika|ntytar|ntyt|nty|np|nt|p|t)$/, "");
   if (f === "") return "";
-  const [c, g] = canonGiven(f);
-  return g ? c : misreadGiven(f) ?? c;
+  // a father's name in -ей, its patronymic in -еевъ / -еева: Матфеева, Андреевъ -> matf, andr -> Matvei, Andrei
+  for (const x of [f, f + "ei", f + "i"]) { const [c, g] = canonGiven(x); if (g) return c; }
+  return misreadGiven(f) ?? canonGiven(f)[0];
 }
 
 /** A name stem that is no name, one letter misread from exactly one known man's name: Jaanon(p.) -> Jaakon -> Jakov */
@@ -468,7 +470,10 @@ function addBook(dir, book, hak, ocr, pass) {
     const head = text.split("\n").slice(0, 12).join("\n");
     const label = labels.get(n) || "";
     year = (label !== "" ? yearOf(label) : null) ?? yearOf(head) ?? year;
-    event = (label !== "" ? eventOf(label, "") : "") || eventOf(head, "") || eventOf(text, "") || event || eventOf("", dir);
+    // a main book's pages are households (its few registers labelled so in the index): not a birth or death register because
+    // a word on the page says so, or the page before was one
+    event = (label !== "" ? eventOf(label, "") : "") || (dir.startsWith("I_A") ? "rippi"
+      : eventOf(head, "") || eventOf(text, "") || event || eventOf("", dir));
     const pg = { kind: "ocr", dir, book, pass, page: n, year, event, text };
     addPage(pg);
     DATA.ocrPage.set(book + ":" + n, pg);
@@ -493,11 +498,12 @@ function dateNear(text, at) {
 }
 
 const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10, xi: 11, xii: 12 };
-/** "18 7/1 76" (born 7 Jan 1876 in a parish main book), "18/x 81", "18 58" -> [d, m, y]; d or m may be 0 */
+/** "18 7/1 76" (born 7 Jan 1876 in a parish main book), "18/x 81", "18 58", "18-30 82" -> [d, m, y]; d or m may be 0 */
 function bookDates(line) {
   const out = [];
-  for (const x of line.matchAll(/(?<![\d\/])(1[789])\s*(?:(\d{1,2})\s*)?\/\s*(\d{1,2}|[ivxIVX]{1,4})\s*(\d{2})(?!\d)|(?<![\d\/])(1[789])\s(\d{2})(?![\d\/])/g)) {
+  for (const x of line.matchAll(/(?<![\d\/])(1[789])\s*(?:(\d{1,2})\s*)?\/\s*(\d{1,2}|[ivxIVX]{1,4})\s*(\d{2})(?!\d)|(?<![\d\/])(1[789])\s(\d{2})(?![\d\/])|(?<![\d\/])(1[789])\s*-\s*(\d{1,2})\s+(\d{2})(?![\d\/])/g)) {
     if (x[5]) { out.push([0, 0, +(x[5] + x[6])]); continue; }
+    if (x[7]) { out.push([+x[8] <= 31 ? +x[8] : 0, 0, +(x[7] + x[9])]); continue; }   // "18-30 82": the month lost
     const mo = /^\d+$/.test(x[3]) ? +x[3] : (ROMAN[x[3].toLowerCase()] ?? 0);
     out.push([+(x[2] || 0), mo <= 12 ? mo : 0, +(x[1] + x[4])]);
   }
@@ -515,7 +521,7 @@ function readPersons(page, surnames) {
   const text = page.text, S = `(?<s>${surnames})(?!\\p{L})`, ev = page.event;
   const out = [], taken = new Set();
   const rec = r => {
-    r = { pat: "", patRoot: null, gender: "", year: page.year, date: null, born: null, died: null, diedBefore: null, minBorn: null,
+    r = { pat: "", patRoot: null, gender: "", year: page.year, date: null, born: null, died: null, diedBefore: null, minBorn: null, single: false, relative: false,
           father: null, mother: null, spouse: null, wife: null, nee: "", note: "", page, ...r };
     if (NOT_GIVEN.has(r.given.toLowerCase())) return;
     r.gender = r.gender || patronymicGender(r.pat) || canonGiven(r.given)[1];
@@ -548,8 +554,8 @@ function readPersons(page, surnames) {
 
   // given name + patronymic + surname, in Cyrillic or Latin; women also "... урожденная Паяриненъ" (née)
   const reName = new RegExp(`(?<g>${NAME})\\s+(?<p>${PAT_RU}|${PAT_LAT})[\\s,.\\-]+(?<nee>урожд\\p{Ll}*\\s+|o\\.\\s*s\\.\\s+)?${S}`, "gud");
-  const reBirth = new RegExp(`^[\\s,.]*и\\s+законн\\p{Ll}*\\s+(?:его\\s+)?жена\\s+(?<g>${NAME})\\s+(?<p>${PAT_RU})[\\s,.\\-]*(?:урожд\\p{Ll}*\\s+(?<s>\\p{Lu}\\p{Ll}+))?`, "u");
-  const reChild = new RegExp(`(?:^|[\\n\\t])(${NAME})\\.?[\\t ]+(?:\\S+[\\t ]+){0,3}?Дер`, "gu");
+  const reBirth = new RegExp(`^[\\s,.]*и\\s+законн\\p{Ll}*\\s+(?:его\\s+)?жена\\s+(?:его\\s+)?(?<g>${NAME})\\s+(?<p>${PAT_RU})[\\s,.\\-]*(?:урожд\\p{Ll}*\\s+(?<s>\\p{Lu}\\p{Ll}+))?`, "u");
+  const reChild = new RegExp(`(?:^|[\\n\\t])(${NAME})[.,]?[\\t ]+(?:\\S+[\\t ]+){0,3}?Дер`, "gu");
   for (const m of text.matchAll(reName)) {
     const G = m.groups, at = m.indices.groups.s[0];
     if (taken.has(at)) continue;
@@ -558,6 +564,10 @@ function readPersons(page, surnames) {
     const after = text.substr(at + G.s.length, 260);
     const date = dateNear(text, m.index);
     const r = { given: g, pat: p, sur: G.s, at, date, year: date ? date[2] : page.year, role: "mentioned" };
+    // words after the name: dead by then ("... Паяриненъ умеръ", a main book's "Jakob Jakobinp. Pajarisen perill.", his heirs),
+    // unmarried ("Яковъ Яковлевъ Паяри- ненъ, холостъ": not one already a husband or parent)
+    if (/^[\s,.\-]*(?:умеръ|умерла|умершій|perill|kuoll|vainaa)/u.test(after)) r.diedBefore = r.year;
+    if (/[хз]олост|poikamies|naimaton/u.test(after.slice(0, 40))) r.single = true;
     if (G.nee) { r.gender = "f"; r.note = "o.s. (syntyjään) " + latin(G.s); }
     // a man's name in the genitive (Петра Петрова) is a parent or husband of the one the entry is about
     const genitive = canonGiven(g)[1] === "m" && /(?:ова|ева|а|я)$/u.test(p) && /[ая]$/u.test(g);
@@ -565,6 +575,7 @@ function readPersons(page, surnames) {
       r.gender = "m";
       if (/^[\s,.\-]{0,3}вдов/u.test(after)) { r.diedBefore = r.year; r.note = "mainitaan leskensä merkinnässä"; }
       else r.note = `mainitaan omaisena (${ev === "death" ? "kuolleen" : "merkinnän"} isä tai puoliso)`;
+      r.relative = true;                      // named as a relative: perhaps dead by then
       rec(r);
       continue;
     }
@@ -588,7 +599,7 @@ function readPersons(page, surnames) {
     if (ev === "birth" && G.nee && /законн\p{Ll}*\s+(?:его\s+)?жена\s*$/u.test(text.slice(Math.max(0, m.index - 40), m.index))) {
       r.role = "parent"; r.note += "; lapsen äiti (lapsi kantaa isänsä sukunimeä)";
     } else if (ev === "death") {
-      if (/^[\s,.\-]{0,3}(?:сынъ|дочь|дочъ|жена|вдова)/u.test(after)) r.note = "kuolleen omainen?";
+      if (/^[\s,.\-]{0,3}(?:сынъ|дочь|дочъ|жена|вдова)/u.test(after)) { r.note = "kuolleen omainen?"; r.relative = true; }
       else { r.role = "died"; r.died = r.year; }
     } else if (ev === "marriage") {
       r.role = "married";
@@ -759,9 +770,13 @@ function mergePersons(records) {
     }
     const clusters = [];
     recs.sort((a, b) => (a.born ?? 9999) - (b.born ?? 9999));
+    // a birth known to the day (a birth register, or a main book's day and month): one born then is not one born 2 years
+    // apart, though the name is the same (a child named after a sibling who had died: Petr 1898, Petr 1903)
+    const exact = r => r.born !== null && (r.role === "born" || (r.date !== null && r.date[0] > 0 && r.date[1] > 0 && r.date[2] === r.born));
     for (const r of recs) {
       if (r.born === null) continue;
-      const c = clusters.find(c => Math.abs(c.born - r.born) <= 5);
+      const c = clusters.find(c => Math.abs(c.born - r.born) <= 5
+        && !(exact(r) && c.records.some(x => exact(x) && Math.abs(x.born - r.born) > 1)));
       if (c) c.records.push(r); else clusters.push({ born: r.born, records: [r] });
     }
     // a cluster's records span [first, last]; "dead" is the year one was last known alive at most: a widow's entry, or a child's
@@ -772,19 +787,35 @@ function mergePersons(records) {
       const ds = c.records.map(r => endOf(c, r)).filter(y => y !== null);
       Object.assign(c, { first: ys.length ? Math.min(...ys) : null, last: ys.length ? Math.max(...ys) : null, dead: ds.length ? Math.min(...ds) : null });
     }
-    const alive = (c, r) => (c.dead === null || r.year === null || r.year <= c.dead + 2)
+    const alive = (c, r) => (c.dead === null || r.year === null || r.year <= c.dead + 2 || r.diedBefore !== null || r.relative)
       && (c.first === null || r.year === null || r.year - c.first <= 75)          // no one is in the books for over 75 years
       && (endOf(c, r) === null || c.last === null || c.last <= endOf(c, r) + 2);
+    const wed = x => x.role === "parent" || x.role === "married" || x.spouse !== null || x.wife !== null;
     for (const r of recs.filter(r => r.born === null).sort((a, b) => (a.year ?? 0) - (b.year ?? 0))) {
       // the youngest one already born at the time of the record (adult if the record makes them a parent)
-      let best = null;
+      let best = null, bestRank = -1;
       const min = r.role === "parent" || r.role === "married" ? 15 : 0;
+      const fatherKey = f => f ? canonGiven(f.given)[0] + "|" + (f.pat ? canonPatronymic(f.pat) : "") : null;
+      const rf = fatherKey(r.father);
+      // of the ones it may be, one whose records name the same father (and his patronymic) before the youngest of the others
+      const sameFather = c => rf !== null && !rf.endsWith("|") && c.records.some(x => fatherKey(x.father) === rf);
       clusters.forEach((c, i) => {
         if (!alive(c, r)) return;
+        // unmarried then: not one married or a parent before (Jakov Jakovlev, a father in 1882, is not the bachelor of 1910)
+        if (r.single && r.year !== null && c.records.some(x => wed(x) && x.year !== null && x.year < r.year)) return;
+        if (wed(r) && r.year !== null && c.records.some(x => x.single && x.year !== null && x.year > r.year)) return;
+        // a parent in a birth entry: not older than a mother (50) or a father (75) can be
+        if (r.role === "parent" && c.born !== null && r.year !== null && r.year - c.born > (r.gender === "f" ? 50 : 75)) return;
         if (r.minBorn !== null && (c.born ?? c.first ?? Infinity) < r.minBorn) return;     // a child then: not someone seen before
         if (c.minBorn != null && min > 0 && r.year !== null && r.year < c.minBorn + min) return;
-        if (c.born === null || r.year === null || r.year >= c.born + min)
-          if (c.born !== null || best === null) best = i;
+        // a main book's household was written over the years after the book's first year, its year: a child added later
+        const span = r.role === "household" && r.page.dir.startsWith("I_A") ? 15 : 0;
+        if (c.born === null || r.year === null || r.year + span >= c.born + min) {
+          // the same father named first, then one alive then (a record of one dead may be of a man dead long ago or of one
+          // still living), then the youngest
+          const rank = (sameFather(c) ? 2 : 0) + (c.dead === null || r.year === null || r.year <= c.dead + 2 ? 1 : 0);
+          if (rank > bestRank || (rank === bestRank && c.born !== null)) { best = i; bestRank = rank; }
+        }
       });
       if (best === null) { clusters.push({ born: null, records: [], first: null, last: null, dead: null }); best = clusters.length - 1; }
       const c = clusters[best];
@@ -874,8 +905,11 @@ function makePerson(id, recs) {
   };
 }
 
-/** The person (index into persons) a name triple in a record refers to, best fitting the given year */
-function findPerson(persons, byKey, name, year) {
+/**
+ * The person (index into persons) a name triple in a record refers to (a parent or spouse), best fitting the given year: 15
+ * or older then and at most maxAge, and on a tie one written on the same page (the same entry)
+ */
+function findPerson(persons, byKey, name, year, maxAge = Infinity, page = null) {
   const key = canonGiven(name.given)[0] + "|" + ((name.patRoot ?? (name.pat !== "" ? canonPatronymic(name.pat) : "")) || "?");
   let cands = byKey.get(key) || [];
   if (!cands.length && name.pat === "") {   // only the given name known: the one person of that name, if just one
@@ -884,16 +918,19 @@ function findPerson(persons, byKey, name, year) {
     if (cands.length !== 1) return null;
   }
   // the one alive and nearest in time: born before the year, mentioned closest to it
-  let best = null, bestScore = Infinity;
+  let best = null, bestScore = Infinity, bestHere = false;
   for (const i of cands) {
     const p = persons[i];
     if (year !== null && p.born !== null && year < p.born) continue;
     if (year !== null && (p.died ?? Infinity) < year - 1) continue;            // dead by then
     if (year !== null && p.minBorn !== null && year < p.minBorn + 15) continue;   // a child then: no one's spouse or parent
+    if (year !== null && p.born !== null && year - p.born > maxAge) continue;     // too old to be the parent
+    if (year !== null && p.born !== null && year - p.born < 15) continue;         // too young to be a spouse or parent
     // on a tie the one named so in its own records: a given name only, as here, prefers the person known so only
     const score = (year === null || p.firstSeen === null ? 1000 : Math.max(0, p.firstSeen - year, year - p.lastSeen))
       + (p.id.split("#")[0] === key ? 0 : 0.5);
-    if (score < bestScore) { best = i; bestScore = score; }
+    const here = page !== null && p.records.some(x => x.page === page);
+    if (score < bestScore || (score === bestScore && here && !bestHere)) { best = i; bestScore = score; bestHere = here; }
   }
   return (best !== null && bestScore <= 40.5) || bestScore >= 1000 ? best : null;
 }
@@ -916,9 +953,11 @@ function linkFamilies(persons) {
   persons.forEach((p, i) => {
     for (const r of p.records) {
       let x;
-      if (r.father && (x = findPerson(persons, byKey, r.father, r.year)) !== null) setFather(i, x, "record");
-      if (r.mother && (x = findPerson(persons, byKey, r.mother, r.year)) !== null && persons[i].mother === null) persons[i].mother = x;
-      if (r.spouse && (x = findPerson(persons, byKey, r.spouse, r.year)) !== null && x !== i) {
+      if (r.father && (x = findPerson(persons, byKey, r.father, r.year, 75, r.page)) !== null) setFather(i, x, "record");
+      if (r.mother && (x = findPerson(persons, byKey, r.mother, r.year, 50, r.page)) !== null && persons[i].mother === null) persons[i].mother = x;
+      // in a birth entry the spouse is the other parent: of a parent's age then
+      const spouseAge = r.role === "parent" ? (r.gender === "m" ? 50 : 75) : Infinity;
+      if (r.spouse && (x = findPerson(persons, byKey, r.spouse, r.year, spouseAge, r.page)) !== null && x !== i) {
         persons[i].spouses.add(x); persons[x].spouses.add(i);
       }
     }
