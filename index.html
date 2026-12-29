@@ -205,7 +205,7 @@ const GIVEN = {
     Petr: "petr pjotr pekka petter petteri petri pietari petro",
     Feodor: "feodor fedor fjodor teodor theodor hodor fedja",
     Feodot: "feodot fedot",
-    Semen: "semen simeon semjon simo simon simana",
+    Semen: "semen simeon semjon simo simon simana simvon simson",
     Vasili: "vasili vasilii vasilei vasilij vasil vasle vassi wasili vasilio",
     Jegor: "jegor georgi georgii jeorgi jyri jyrki",
     Grigori: "grigori grigorii grigorei gregori reko",
@@ -512,6 +512,47 @@ function bookDates(line) {
 
 const fmtDate = d => d ? (d[0] ? d[0] + "." : "") + (d[1] ? d[1] + "." : "") + d[2] : "";
 
+// ---------------------------------------------------------------- homes
+
+/**
+ * The parish's villages, by the beginnings of their sound-alike spellings (fold()) as the books write them, Russian in its
+ * cases and misread (Тайбалы, Тайвала, Тамбала -> Taipale; Соткумы, Сойкума, Sotkuman -> Sotkuma). Longer first.
+ */
+const VILLAGES = {
+  Taipale: "taipa taiva taivo taipo taipe tampa tampo",
+  Sotkuma: "sotku sotko soiku sothu sopku satku soshk sotnu lotku totku sotka",
+  Liperi: "liper", "Sysmä": "sysm", Kompero: "kompe kampe konpe", "Polvijärvi": "polvi poliv",
+  Jakokoski: "jakok jahok", Sola: "sola soli", Viiniranta: "viran vinir viler", "Kääsämä": "kasam kasem",
+  Selki: "selhi selki", Kuorevaara: "kuors kuore", Petravaara: "petrova petrava", Maarianvaara: "marian",
+  "Särkijärvi": "sarij sarki sarhi", Paihola: "paiho", Joensuu: "iovens joens", Vaivio: "vaivi", Risti: "risti",
+  Muljula: "mulyl", Lehmonaho: "lehmon", Lehmo: "lehmo lehmy", "Mönninvaara": "monni", Ruokolahti: "ruokol",
+};
+const VILLAGE_LIST = Object.entries(VILLAGES).flatMap(([v, ps]) => ps.split(" ").map(p => [p, v])).sort((a, b) => b[0].length - a[0].length);
+const villageOf = w => { const f = fold(w); return VILLAGE_LIST.find(([p]) => f.startsWith(p))?.[1] ?? null; };
+
+/**
+ * Where one written at `at` lived: the nearest village before it within `back` characters, with the house number written
+ * with it: an entry's "Деревни Соткумы № 44, крестьянинъ ...", "Sotkuman kylästä No 146", a list's heading "Деревни
+ * Поливиярви Бобыли" or a main book's village on a line of its own ("Sotkama" above "No 44 Jakob ..."). {village, house}
+ */
+const rePlace = new RegExp([
+  `(?:[Дд]еревн[иьяе]|[Дд]ер\\.|[Сс]ел[аоe])\\s+(?<v>\\p{L}+)(?:[\\s,.]*(?:гейн:?\\s*)?(?:№|N|No|N:o)\\.?\\s*(?<n>\\d{1,3}))?`,
+  `(?<v2>\\p{Lu}\\p{Ll}+?)n\\s+kyl[äa]st[äa](?:[\\s,]*(?:No|N:o|№)\\.?\\s*(?<n2>\\d{1,3}))?`,
+  `(?:^|\\n)[ \\t]*(?<v3>\\p{Lu}\\p{Ll}{3,})[ \\t.]*(?=\\n)`,
+].join("|"), "gu");
+function placeAt(text, at, back) {
+  const from = Math.max(0, at - back);
+  let found = null;
+  for (const m of text.slice(from, at).matchAll(rePlace)) {
+    const v = villageOf(m.groups.v ?? m.groups.v2 ?? m.groups.v3);
+    if (v) found = { village: v, house: m.groups.n ?? m.groups.n2 ?? null };
+  }
+  // a main book's household number on the head's own line: "No 44  Jakob Jakobinp. Pajarisen"
+  const line = text.slice(text.lastIndexOf("\n", at - 1) + 1, at), no = /(?:No|N:o|№)\.?\s*(\d{1,3})\b/u.exec(line);
+  if (found && no && found.house === null) found.house = no[1];
+  return found;
+}
+
 /**
  * Every mention of a person with one of the surname forms on one page.
  * A record: given, pat (raw), patRoot, sur (raw), gender, role, year, date [d,m,y]|null, born, died, diedBefore,
@@ -521,11 +562,13 @@ function readPersons(page, surnames) {
   const text = page.text, S = `(?<s>${surnames})(?!\\p{L})`, ev = page.event;
   const out = [], taken = new Set();
   const rec = r => {
-    r = { pat: "", patRoot: null, gender: "", year: page.year, date: null, born: null, died: null, diedBefore: null, minBorn: null, single: false, relative: false,
+    r = { pat: "", patRoot: null, gender: "", year: page.year, date: null, born: null, died: null, diedBefore: null, minBorn: null, single: false, relative: false, age: null, place: null,
+          key: null, fatherRec: null, spouseRec: null, isHead: false,
           father: null, mother: null, spouse: null, wife: null, nee: "", note: "", page, ...r };
     if (NOT_GIVEN.has(r.given.toLowerCase())) return;
     r.gender = r.gender || patronymicGender(r.pat) || canonGiven(r.given)[1];
     r.patRoot ??= r.pat !== "" ? canonPatronymic(r.pat) : "";
+    if (page.kind === "ocr") r.place = placeAt(text, r.at, ev === "rippi" ? 3000 : 300);
     out.push(r);
     return r;
   };
@@ -568,6 +611,8 @@ function readPersons(page, surnames) {
     // unmarried ("Яковъ Яковлевъ Паяри- ненъ, холостъ": not one already a husband or parent)
     if (/^[\s,.\-]*(?:умеръ|умерла|умершій|perill|kuoll|vainaa)/u.test(after)) r.diedBefore = r.year;
     if (/[хз]олост|poikamies|naimaton/u.test(after.slice(0, 40))) r.single = true;
+    // an index's marriage notice: the groom right after the date ("15.9.1847 Jakov Jakovlev Bajarine ja Ivan Pangelaisen lki ...")
+    if (page.kind === "hak" && /\d{1,2}\.\d{1,2}\.1[789]\d\d\s*(?:\([^)]*\)\s*)?$/u.test(text.slice(Math.max(0, m.index - 30), m.index))) r.role = "married";
     if (G.nee) { r.gender = "f"; r.note = "o.s. (syntyjään) " + latin(G.s); }
     // a man's name in the genitive (Петра Петрова) is a parent or husband of the one the entry is about
     const genitive = canonGiven(g)[1] === "m" && /(?:ова|ева|а|я)$/u.test(p) && /[ая]$/u.test(g);
@@ -704,6 +749,76 @@ function readPersons(page, surnames) {
     }
   }
 
+  /**
+   * Russian confession lists: a household's head with his age, his wife below him, then their children, one a line with
+   * their ages (from the scan of 1298426219 p. 201, 1844):
+   *   Яковъ Баярине 37
+   *   1153. жена его Анастасия Конканъ 37.
+   *   1131. - детей ихъ Симвонъ. - - - 10.
+   *   1132.	Яковъ	3.
+   * A child of 15 or less is born about the list's year less the age; older ones (and a head's age) are left as they are
+   * read: the year of a page is sometimes misread, and the error would be the larger.
+   */
+  if (ev === "rippi") {
+    const lines = text.split("\n"), starts = [];
+    for (let i = 0, a = 0; i < lines.length; a += lines[i].length + 1, i++) starts.push(a);
+    const reHeadRu = new RegExp(`(?<g>${NAME})\\s+(?:(?<p>${PAT_RU})\\s+)?(?<s>${surnames})(?!\\p{L})[\\s\\-–.,"]*(?<a>\\d{1,2})?(?!\\d)`, "ud");
+    const reWifeRu = new RegExp(`жена\\s+(?:его\\s+)?(?<g>${NAME})(?:\\s+(?<p>${PAT_RU}))?(?:\\s+(?:урожд\\p{Ll}*\\.?\\s+)?(?<n>\\p{Lu}\\p{Ll}+))?`, "ud");
+    const reKidsRu = new RegExp(`(?:дет\\p{Ll}*|диты|сынъ|дочь|дочъ)\\s+(?:ихъ|его|ея|изъ)?[\\s:.,\\-]*(?<g>${NAME})[.,\\s\\-"]*(?<a>\\d{1,2})?(?!\\d)`, "ud");
+    const reKidRu = new RegExp(`^[\\s\\d.,"„\\-]*(?<g>${NAME})[.,\\s\\-"]*(?<a>\\d{1,2})?(?!\\d)[^\\p{L}\\t]*(?:\t.*)?$`, "ud");   // the next column's words after a tab
+    const caps = l => (l.match(/\p{Lu}\p{Ll}+/gu) || []).length;
+    const ageNext = j => { const m = /^[\s"„]*(\d{1,2})(?!\d)[\s".,]*$/u.exec(lines[j + 1] ?? ""); return m ? +m[1] : null; };
+    const genderOf = g => canonGiven(g)[1] || (/[ая]$/u.test(g) ? "f" : "");
+    for (let i = 0; i < lines.length; i++) {
+      const h = reHeadRu.exec(lines[i]);
+      if (!h || !/\p{Script=Cyrillic}/u.test(h.groups.g) || canonGiven(h.groups.g)[1] !== "m" || NOT_GIVEN.has(h.groups.g.toLowerCase())) continue;
+      if (/умерш|вдов|солдат|Лютеран/u.test(lines[i].slice(0, h.index))) continue;     // a widow's or a soldier's wife's household
+      const head = { given: h.groups.g, pat: h.groups.p || "", sur: h.groups.s };
+      const headAt = starts[i] + h.indices.groups.s[0];
+      const age = h.groups.a !== undefined ? +h.groups.a : ageNext(i);
+      let headRec = out.find(x => x.at === headAt) ?? null;                   // the head read already (with a patronymic)
+      if (!taken.has(headAt)) {
+        taken.add(headAt);
+        headRec = rec({ ...head, gender: "m", role: "household", at: headAt, age: age >= 15 ? age : null }) ?? null;
+      }
+      if (!headRec) continue;
+      if (headRec.age === null && age !== null && age >= 15) headRec.age = age;
+      // the household's wife is one person in every year's list, whatever her patronymic is read as (Иеремова, Еремова,
+      // Теремова): known by her name and her husband's
+      const wifeKey = g => canonGiven(g)[0] + "|w:" + canonGiven(head.given)[0] + "." + (head.pat ? canonPatronymic(head.pat) : "?") + "." + (age !== null ? Math.round((page.year - age) / 20) : "?");
+      let kids = false;
+      for (let j = i + 1; j < Math.min(lines.length, i + 16); j++) {
+        const line = lines[j];
+        if (!/\p{L}/u.test(line)) continue;                                  // the list's numbers
+        if (reHeadRu.test(line) || /Лютеран|умерш|Умерш|вдов|солдат|[Дд]еревн|[Бб]обыл|[Кк]рестьян/u.test(line)) break;
+        const w = !kids && reWifeRu.exec(line);
+        if (w && canonGiven(w.groups.g)[1] !== "f") break;                      // "жена его лютеранка": no name read
+        if (w) {
+          const at = starts[j] + w.indices.groups.g[0];
+          if (!taken.has(at)) {
+            taken.add(at);
+            headRec.isHead = true;
+            headRec.headWife = canonGiven(w.groups.g)[0];
+            rec({ given: w.groups.g, pat: w.groups.p || "", sur: head.sur, gender: "f", role: "household", at, spouse: head, spouseRec: headRec,
+                  key: wifeKey(w.groups.g), nee: w.groups.n || "", note: "vaimo" + (w.groups.n ? ", o.s. " + latin(w.groups.n) : "") });
+          }
+          continue;
+        }
+        const k = reKidsRu.exec(line) ?? (kids && caps(line) === 1 ? reKidRu.exec(line) : null);
+        if (!k) { if (caps(line) >= 2) break; continue; }                     // the next household: a name and a surname
+        kids = true;
+        const g = k.groups.g, a = k.groups.a !== undefined ? +k.groups.a : ageNext(j), at = starts[j] + k.indices.groups.g[0];
+        if (!canonGiven(g)[1] || a === null || a > 15 || taken.has(at)) continue;   // a known name; a child then
+        taken.add(at);
+        headRec.isHead = true;
+        if (page.year !== null) headRec.kidBorn = Math.min(headRec.kidBorn ?? Infinity, page.year - a);
+        rec({ given: g, pat: head.given, patRoot: canonGiven(head.given)[0], sur: head.sur, gender: genderOf(g), role: "household", at,
+              born: page.year !== null ? page.year - a : null, father: head, fatherRec: headRec,
+              note: `lapsi ${a} v. talouden ${latin(head.given)} ${latin(head.sur)} luettelossa` });
+      }
+    }
+  }
+
   // parish main books: the family's surname on a line of its own, the household listed below it
   if (ev === "rippi" || page.dir.startsWith("I_A")) {
     const reHead = new RegExp(`^${S}$`, "u");
@@ -734,7 +849,8 @@ function readPersons(page, surnames) {
 
 // ---------------------------------------------------------------- persons and families
 
-const personKey = r => canonGiven(r.given)[0] + "|" + (r.patRoot || "?");
+const naturalKey = r => canonGiven(r.given)[0] + "|" + (r.patRoot || "?");
+const personKey = r => r.key ?? naturalKey(r);
 
 /** Ivan -> Ivanov / Ivanova, as written in Latin in the Finnish indexes */
 function patronymicForm(root, gender) {
@@ -757,15 +873,20 @@ function mergePersons(records) {
   const persons = [];
   for (const [key, recs] of groups) {
     if (key.endsWith("|?")) {
-      // only a given name known (an index's "Ivan Pajarisen p Petr"): the same person only within one generation
+      // only a given name known (an index's "Ivan Pajarisen p Petr", a list's head "Яковъ Баярине 37"): the same person only
+      // within one generation, and of about the same age where the list gives it (two Jakovs at the head of households
+      // in the 1860s, one 59 and one 32, are two)
       recs.sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
-      let start = null, part = [];
+      const parts = [];
+      const about = r => r.age !== null && r.year !== null ? r.year - r.age : null;
       for (const r of recs) {
-        if (part.length && (r.year ?? 0) - start > 25) { persons.push(makePerson(key + "#" + persons.length, part)); part = []; }
-        if (!part.length) start = r.year ?? 0;
-        part.push(r);
+        const b = about(r);
+        let part = parts.find(pt => (r.year ?? 0) - pt.start <= 25 && (b === null || pt.about === null || Math.abs(pt.about - b) <= 10));
+        if (!part) parts.push(part = { start: r.year ?? 0, about: null, recs: [] });
+        if (b !== null && part.about === null) part.about = b;
+        part.recs.push(r);
       }
-      if (part.length) persons.push(makePerson(key + "#" + persons.length, part));
+      for (const pt of parts) persons.push(makePerson(key + "#" + persons.length, pt.recs));
       continue;
     }
     const clusters = [];
@@ -790,11 +911,11 @@ function mergePersons(records) {
     const alive = (c, r) => (c.dead === null || r.year === null || r.year <= c.dead + 2 || r.diedBefore !== null || r.relative)
       && (c.first === null || r.year === null || r.year - c.first <= 75)          // no one is in the books for over 75 years
       && (endOf(c, r) === null || c.last === null || c.last <= endOf(c, r) + 2);
-    const wed = x => x.role === "parent" || x.role === "married" || x.spouse !== null || x.wife !== null;
+    const wed = x => x.role === "parent" || x.role === "married" || x.isHead || x.spouse !== null || x.wife !== null;
     for (const r of recs.filter(r => r.born === null).sort((a, b) => (a.year ?? 0) - (b.year ?? 0))) {
       // the youngest one already born at the time of the record (adult if the record makes them a parent)
       let best = null, bestRank = -1;
-      const min = r.role === "parent" || r.role === "married" ? 15 : 0;
+      const min = r.role === "parent" || r.role === "married" || r.isHead ? 15 : 0;    // a household's head too
       const fatherKey = f => f ? canonGiven(f.given)[0] + "|" + (f.pat ? canonPatronymic(f.pat) : "") : null;
       const rf = fatherKey(r.father);
       // of the ones it may be, one whose records name the same father (and his patronymic) before the youngest of the others
@@ -806,6 +927,21 @@ function mergePersons(records) {
         if (wed(r) && r.year !== null && c.records.some(x => x.single && x.year !== null && x.year > r.year)) return;
         // a parent in a birth entry: not older than a mother (50) or a father (75) can be
         if (r.role === "parent" && c.born !== null && r.year !== null && r.year - c.born > (r.gender === "f" ? 50 : 75)) return;
+        // a household's head with a wife or children: alive then, not a namesake whose own death entry came before
+        if (r.isHead && r.year !== null && c.records.some(x => x.died !== null && x.died < r.year - 1)) return;
+        // nor one born far from the head's age then, or too late to be his children's father
+        if (r.isHead && r.age !== null && r.year !== null && c.born !== null && Math.abs(c.born - (r.year - r.age)) > 10) return;
+        if (r.kidBorn != null && c.born !== null && c.born > r.kidBorn - 15) return;
+        // one's own weddings over 20 years apart: a father and the son named after him (Jakov Jakovlev wed in 1847 and in 1871)
+        if (r.role === "married" && r.year !== null && c.records.some(x => x.role === "married" && x.year !== null && Math.abs(x.year - r.year) > 20)) return;
+        // a head with a wife and his age: not one whose birth is known to the day, years apart, and whose wives were others
+        // (Jakov 31 with his wife Ekaterina in 1867 is not Jakov born 1840, married to Anna in 1871)
+        if (r.isHead && r.age !== null && r.year !== null && c.records.some(x => exact(x) && Math.abs(x.born - (r.year - r.age)) > 5)) return;
+        if (r.headWife && r.age !== null && r.year !== null && c.records.some(x => exact(x) && Math.abs(x.born - (r.year - r.age)) > 2)) {
+          const ws = new Set(c.records.flatMap(x => [x.spouse?.given, x.wife?.given]).filter(Boolean).map(g => canonGiven(g)[0])
+            .concat(c.records.map(x => x.headWife).filter(Boolean)));
+          if (ws.size && !ws.has(r.headWife)) return;
+        }
         if (r.minBorn !== null && (c.born ?? c.first ?? Infinity) < r.minBorn) return;     // a child then: not someone seen before
         if (c.minBorn != null && min > 0 && r.year !== null && r.year < c.minBorn + min) return;
         // a main book's household was written over the years after the book's first year, its year: a child added later
@@ -814,7 +950,11 @@ function mergePersons(records) {
           // the same father named first, then one alive then (a record of one dead may be of a man dead long ago or of one
           // still living), then the youngest
           const rank = (sameFather(c) ? 2 : 0) + (c.dead === null || r.year === null || r.year <= c.dead + 2 ? 1 : 0);
-          if (rank > bestRank || (rank === bestRank && c.born !== null)) { best = i; bestRank = rank; }
+          // then one with a birth year, then the one seen last nearest the record (a son, not his namesake father)
+          const near = c => c.last === null || r.year === null ? Infinity : Math.abs(r.year - c.last);
+          const b = clusters[best];
+          if (rank > bestRank || (rank === bestRank && ((c.born !== null) > (b.born !== null)
+              || ((c.born !== null) === (b.born !== null) && near(c) < near(b))))) { best = i; bestRank = rank; }
         }
       });
       if (best === null) { clusters.push({ born: null, records: [], first: null, last: null, dead: null }); best = clusters.length - 1; }
@@ -873,6 +1013,29 @@ function mostCommon(counts) {
   return best;
 }
 
+/**
+ * Where one lived: the villages of the records' pages (a list's "Деревни Соткумы", a main book's "Sotkama" and its household
+ * number), in the order first seen, each with the years and the house number most often written
+ */
+function homesOf(recs) {
+  const by = new Map();
+  for (const r of recs) {
+    if (!r.place) continue;
+    const v = r.place.village;
+    if (!by.has(v)) by.set(v, { village: v, houses: new Map(), first: null, last: null, n: 0 });
+    const e = by.get(v);
+    e.n++;
+    if (r.place.house) e.houses.set(r.place.house, (e.houses.get(r.place.house) || 0) + 1);
+    if (r.year !== null) { e.first = Math.min(e.first ?? r.year, r.year); e.last = Math.max(e.last ?? r.year, r.year); }
+  }
+  return [...by.values()].sort((a, b) => (a.first ?? 9999) - (b.first ?? 9999))
+    .map(e => ({ village: e.village, house: e.houses.size ? mostCommon(e.houses) : null, first: e.first, last: e.last, n: e.n }));
+}
+
+/** A person's homes as text: "Polvijärvi 1844–1853 → Sotkuma № 44 1872–1895" */
+const homesText = p => p.places.map(h => h.village + (h.house ? " № " + h.house : "")
+  + (h.first === null ? "" : " " + h.first + (h.last !== h.first ? "–" + h.last : ""))).join(" → ");
+
 function makePerson(id, recs) {
   const [given, g1] = canonGiven(recs[0].given);
   let pat = "";
@@ -901,6 +1064,7 @@ function makePerson(id, recs) {
     diedBefore: !died.length && before.length ? Math.min(...before) : null,
     firstSeen: years.length ? Math.min(...years) : null, lastSeen: years.length ? Math.max(...years) : null,
     minBorn: Math.max(0, ...recs.map(r => r.minBorn ?? 0)) || null,      // listed as a child: born that year or later
+    places: homesOf(recs),
     records: recs, father: null, fatherHow: "", mother: null, spouses: new Set(), children: [],
   };
 }
@@ -935,25 +1099,62 @@ function findPerson(persons, byKey, name, year, maxAge = Infinity, page = null) 
   return (best !== null && bestScore <= 40.5) || bestScore >= 1000 ? best : null;
 }
 
+/**
+ * A household's wife is in every year's list under her husband, her patronymic read differently each time (Мария Петрова,
+ * Мария Петровна, Мария Петр): the wives of one head with the same given name are one person, unless their births are years apart.
+ */
+function mergeWives(persons) {
+  const owner = new Map();
+  persons.forEach((p, i) => p.records.forEach(r => owner.set(r, i)));
+  const root = persons.map((_, i) => i);
+  const find = i => root[i] === i ? i : (root[i] = find(root[i]));
+  const first = new Map();
+  persons.forEach((p, i) => {
+    if (p.gender !== "f") return;
+    for (const r of p.records) {
+      if (!r.spouseRec || !owner.has(r.spouseRec)) continue;
+      const k = owner.get(r.spouseRec) + "|" + p.given;
+      if (!first.has(k)) { first.set(k, i); continue; }
+      const a = find(first.get(k)), b = find(i);
+      if (a === b) continue;
+      if (persons[a].born !== null && p.born !== null && Math.abs(persons[a].born - p.born) > 5) continue;
+      root[b] = a;
+    }
+  });
+  const recs = new Map();
+  persons.forEach((p, i) => { const r = find(i); if (!recs.has(r)) recs.set(r, []); recs.get(r).push(...p.records); });
+  return persons.flatMap((p, i) => find(i) !== i ? [] : recs.get(i).length === p.records.length ? [p] : [makePerson(p.id, recs.get(i))]);
+}
+
 function linkFamilies(persons) {
   const byKey = new Map();
   persons.forEach((p, i) => {      // under each key its records were written with: a joined "Jakov|?" is found by that too
-    for (const k of new Set([p.id.split("#")[0], ...p.records.map(personKey)])) {
+    for (const k of new Set([p.id.split("#")[0], ...p.records.map(personKey), ...p.records.map(naturalKey)])) {
       if (!byKey.has(k)) byKey.set(k, []);
       byKey.get(k).push(i);
     }
   });
   const setFather = (c, f, how) => {
     if (c === f || persons[c].father !== null) return;
+    // never a father too young or too old to be one, or dead before the birth: two namesakes, one of them misplaced
+    const cb = persons[c].born, fb = persons[f].born, fd = persons[f].died;
+    if (cb !== null && ((fb !== null && (cb - fb < 15 || cb - fb > 65)) || (fd !== null && cb > fd + 1))) return;
     for (let a = persons[f].father, n = 0; a !== null && n < 50; a = persons[a].father, n++) if (a === c) return;   // no one their own ancestor
     persons[c].father = f; persons[c].fatherHow = how;
     persons[f].children.push(c);
   };
-  // what the records say
+  // what the records say; a household list's wife and children belong to the very head they were listed under
+  const owner = new Map();
+  persons.forEach((p, i) => p.records.forEach(r => owner.set(r, i)));
   persons.forEach((p, i) => {
     for (const r of p.records) {
       let x;
-      if (r.father && (x = findPerson(persons, byKey, r.father, r.year, 75, r.page)) !== null) setFather(i, x, "record");
+      if (r.fatherRec && owner.has(r.fatherRec)) setFather(i, owner.get(r.fatherRec), "record");
+      else if (r.father && (x = findPerson(persons, byKey, r.father, r.year, 75, r.page)) !== null) setFather(i, x, "record");
+      if (r.spouseRec && owner.has(r.spouseRec) && owner.get(r.spouseRec) !== i) {
+        persons[i].spouses.add(owner.get(r.spouseRec)); persons[owner.get(r.spouseRec)].spouses.add(i);
+        continue;
+      }
       if (r.mother && (x = findPerson(persons, byKey, r.mother, r.year, 50, r.page)) !== null && persons[i].mother === null) persons[i].mother = x;
       // in a birth entry the spouse is the other parent: of a parent's age then
       const spouseAge = r.role === "parent" ? (r.gender === "m" ? 50 : 75) : Infinity;
@@ -1111,7 +1312,7 @@ function searchKeys(qk, own, near) {
     if (!extra.has(fits[0])) extra.set(fits[0], []);
     extra.get(fits[0]).push({ ...r, misread: true });
   }
-  persons = persons.map(p => extra.has(p) ? makePerson(p.id, [...p.records, ...extra.get(p)]) : p);
+  persons = mergeWives(persons.map(p => extra.has(p) ? makePerson(p.id, [...p.records, ...extra.get(p)]) : p));
 
   // every line with the name's own forms, and the lines of the misread records taken
   const hits = [];
@@ -1251,6 +1452,7 @@ function treeNode(persons, i, seen, match, filtered, state, depth = 0) {
   let html = `<li><span id="n${i}" class="node ${p.gender} ${p.fatherHow !== "record" && p.fatherHow !== "" ? "guess " : ""}${filtered && match.has(i) ? "hit" : ""}">`
     + `<a href="#p${i}" class="font-semibold ${genderText(p.gender)} hover:underline">${esc(p.name)}</a> `
     + `<span class="text-gray-500">${esc(lifeSpan(p))}</span>`
+    + (p.places.length ? `<br><span class="text-xs text-gray-500" title="asuinpaikat">⌂ ${esc(homesText(p))}</span>` : "")
     + sp.map(x => `<br><span class="text-xs text-gray-700">● ${p.gender === "f" ? "mies" : "vaimo"} ${x}</span>`).join("") + "</span>";
   const kids = [...p.children].sort(state.cmp);
   const inner = kids.map(c => treeNode(persons, c, seen, match, filtered, state, depth + 1)).join("");
@@ -1322,13 +1524,17 @@ function render(q, f, result) {
           <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
           <span class="text-gray-600">${esc(lifeSpan(p))}</span>
           <span class="block pl-4 text-xs text-gray-500 sm:inline sm:pl-1"><span class="text-gray-400">${p.records.length} merkintää${isMatch ? "" : " · ei hakuehdoissa, sukupuusta"}</span>
+          ${p.places.length ? `<span>· ⌂ ${esc(homesText(p))}</span>` : ""}
           ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}${inTrees.has(i) ? treeBtn(i) : ""}${copyBtn("p" + i)}</span>
         </summary>
         <ul class="mt-2 space-y-1 pl-4 text-sm">
+        ${p.places.length ? `<li>Asuinpaikat: ${p.places.map(h => esc(h.village + (h.house ? " № " + h.house : ""))
+            + ` <span class="text-gray-500">${esc((h.first === null ? "" : h.first + (h.last !== h.first ? "–" + h.last : "") + ", ") + h.n + " merk.")}</span>`).join(" → ")}</li>` : ""}
         ${p.records.map(r => `<li><span class="text-gray-700">${esc(ROLES[r.role] ?? r.role)}</span>
             ${r.date ? esc(fmtDate(r.date)) : ""}
             · ${esc([r.given, r.pat, r.sur].join(" ").trim())}
             ${r.note ? `· <span class="text-gray-600">${esc(r.note)}</span>` : ""}
+            ${r.place ? `· <span class="text-gray-500">⌂ ${esc(r.place.village + (r.place.house ? " № " + r.place.house : ""))}</span>` : ""}
             · ${where(r.page, viewUrl(r.page, r.page.kind === "hak" ? [r.given, r.pat, r.sur].join(" ") : r.page.text.slice(...sameLine(r.page, r.at)),
                                       { hash: "p" + i, label: p.name }, [r.given, r.pat, r.sur]), "p" + i)}</li>`).join("")}
         ${p.children.length ? `<li>Lapset: ${p.children.map(c => `<a class="${genderText(persons[c].gender) || "text-blue-700"} hover:underline" href="#p${c}">${esc(persons[c].name)}</a>`).join(", ")}</li>` : ""}
