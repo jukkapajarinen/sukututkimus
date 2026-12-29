@@ -39,11 +39,47 @@
     section.tab.active { display: block; }
     mark { background: #fef08a; padding: 0 .1rem; }
     /* results striped, every other row shaded */
-    details.stripe, .stripes > :nth-child(even), #tab-esiintymat tbody tr:nth-child(even) { background: #f3f4f6; }
-    .stripes > :nth-child(even) tbody tr:nth-child(odd) { background: #fff; }   /* a shaded book: its rows the other way round */
-    #tab-esiintymat tr[data-href]:hover, .stripes > :nth-child(even) tr[data-href]:hover { background: #eff6ff; }
+    details.stripe, .stripes > :nth-child(even) { background: #f3f4f6; }
+    #tab-esiintymat tbody tr + tr { border-top: 1px solid rgba(0,0,0,.04); }   /* an opened book's rows in its own shade */
+    #tab-esiintymat tr[data-href]:hover { background: #eff6ff; }
     /* the page as wide as the window; result rows' text a little in from the bar's (px-4, plus the row's own .75rem) */
     .bleed { border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
+    /* an occurrence book in one row on a wide screen: book | years | registers | name forms | rows */
+    mark.lat { background: #fef9c3; color: inherit; }
+    table.occ-rows td.lat-col { display: none; }
+    /* the columns as wide as their text, one after another; the rest of the row empty (the row's shade still full width) */
+    table.occ-rows td:first-child { white-space: nowrap; width: 1%; }
+    table.occ-rows td.fill { display: none; }
+    @media (min-width: 1024px) { table.occ-rows td:not(.fill) { white-space: nowrap; width: 1%; } table.occ-rows td.fill { display: table-cell; } }
+    @media (min-width: 1024px) {
+      table.occ-rows td.lat-col { display: table-cell; }
+      table.occ-rows .lat-below { display: none; }
+    }
+    /* every tab's rows in columns under a heading on a wide screen; on a narrow one the parts wrap */
+    #tab-esiintymat { --cols: minmax(16rem, 2fr) 7rem minmax(8rem, 1fr) minmax(10rem, 2fr) 8rem; }
+    #tab-henkilot { --cols: minmax(16rem, 2fr) 11rem minmax(10rem, 3fr) 9rem; }
+    #tab-sukupuut { --cols: minmax(16rem, 2fr) 11rem minmax(10rem, 3fr) 9rem; }
+    summary.cols { display: flex; flex-wrap: wrap; column-gap: .75rem; align-items: baseline; list-style: none; }
+    summary.cols::-webkit-details-marker { display: none; }
+    summary.cols > :first-child::before { content: "▸"; display: inline-block; width: 1rem; color: #6b7280; }
+    details[open] > summary.cols > :first-child::before { content: "▾"; }
+    .cols-head { display: none; }
+    /* a result's title row stands out, the more when opened: a band of its own above what it opens */
+    .bleed > details:has(> summary.cols) { padding-top: 0; padding-bottom: 0; }
+    summary.cols { margin: 0 -1rem; padding: .55rem 1rem; }
+    @media (min-width: 640px) { summary.cols { margin: 0 -1.75rem; padding: .55rem 1.75rem; } }
+    summary.cols:hover { background: rgba(59, 130, 246, .07); }
+    details[open] > summary.cols { background: #e0e7f1; border-bottom: 1px solid #cbd5e1; }
+    details[open] > summary.cols > :first-child::before { color: #1d4ed8; }
+    details[open] { box-shadow: inset 3px 0 0 #3b82f6; padding-bottom: .5rem !important; }
+    details[open] > :not(summary) { margin-top: .5rem; }
+    @media (min-width: 1024px) {
+      .lg-hide { display: none; }
+      summary.cols, .cols-head { display: grid; grid-template-columns: var(--cols); column-gap: 1rem; }
+      .cols-head { padding: 0 1.75rem .25rem; font-size: .75rem; color: #9ca3af; text-transform: uppercase; letter-spacing: .03em; }
+      .cols-head > :first-child { padding-left: 1rem; }
+      .cols-head > :last-child, summary.cols > :last-child { text-align: right; }
+    }
     .bleed > * + * { border-top: 1px solid #e5e7eb; }
     .bleed > * { padding-left: 1rem; padding-right: 1rem; }
     @media (min-width: 640px) { .bleed > * { padding-left: 1.75rem; padding-right: 1.75rem; } }
@@ -519,12 +555,17 @@ function addBook(dir, book, hak, ocr, pass) {
       while (ys[j] < ys[i] - 40) j++;
       if (i - j + 1 > best) { best = i - j + 1; lo = ys[j] - 10; top = ys[i] + 10; }
     }
-    if (best >= ys.length * 0.6) hi = top;
+    if (best >= ys.length / 2) hi = top;
   }
+  // and a year that jumps away from both the year before and the next one read is a misreading too (1882 among 1849 and 1851)
+  const order = [...texts.keys()], okYear = y => y !== null && y >= lo && y <= hi;
+  const nextRead = new Map();
+  for (let i = order.length - 1, next = null; i >= 0; i--) { nextRead.set(order[i], next); if (okYear(read.get(order[i]))) next = read.get(order[i]); }
   for (const [n, text] of texts) {
     const head = heads.get(n), y = read.get(n);
     const label = labels.get(n) || "";
-    if (y !== null && (labelYear(n) !== null || (y >= lo && y <= hi))) year = y;
+    const jump = !mainBook && year !== null && nextRead.get(n) !== null && Math.abs(y - year) > 10 && Math.abs(y - nextRead.get(n)) > 10;
+    if (y !== null && (labelYear(n) !== null || (okYear(y) && !jump))) year = y;
     // a main book's pages are households (its few registers labelled so in the index): not a birth or death register because
     // a word on the page says so, or the page before was one
     event = (label !== "" ? eventOf(label, "") : "") || (dir.startsWith("I_A") ? "rippi"
@@ -872,6 +913,7 @@ function readPersons(page, surnames) {
         if (!/\p{L}/u.test(line)) continue;                                  // the list's numbers
         if (reHeadRu.test(line) || /Лютеран|умерш|Умерш|вдов|солдат|[Дд]еревн|[Бб]обыл|[Кк]рестьян/u.test(line)) break;
         const w = !kids && !widow && reWifeRu.exec(line);
+        if (w && wifeSeen) continue;                                         // a second "жена его": a grown son's wife
         if (w && canonGiven(w.groups.g)[1] !== "f") break;                      // "жена его лютеранка": no name read
         if (w) {
           wifeSeen = true;
@@ -1059,8 +1101,15 @@ function mergePersons(records) {
  * If two or more such persons fit, it stays apart.
  */
 function mergeGivenOnly(persons) {
-  const wives = p => new Set(p.records.flatMap(r => [r.spouse, r.wife]).filter(Boolean).map(w => canonGiven(w.given)[0]));
-  const out = [], joined = new Map();
+  // a man's wives: named in his records, his household's wife, or a widow listed under him (her record points to his)
+  const wifeOfRec = new Map();
+  for (const p of persons) for (const r of p.records) if (r.spouseRec && r.gender === "f") {
+    if (!wifeOfRec.has(r.spouseRec)) wifeOfRec.set(r.spouseRec, []);
+    wifeOfRec.get(r.spouseRec).push(canonGiven(r.given)[0]);
+  }
+  const recWives = r => [...[r.spouse, r.wife].filter(Boolean).map(w => canonGiven(w.given)[0]), ...(r.headWife ? [r.headWife] : []), ...(wifeOfRec.get(r) ?? [])];
+  const wives = p => new Set(p.records.flatMap(recWives));
+  const out = [], joined = new Map(), moved = new Map();
   const full = persons.filter(p => !p.id.includes("|?#"));
   for (const p of persons) {
     if (!p.id.includes("|?#") || p.firstSeen === null) continue;
@@ -1071,7 +1120,7 @@ function mergeGivenOnly(persons) {
     const fits = full.filter(q => {
       if (q.given !== p.given || q.firstSeen === null) return false;
       if (p.gender && q.gender && p.gender !== q.gender) return false;
-      if (aged.length && q.born !== null && aged.every(b => Math.abs(b - q.born) <= 3)
+      if (aged.length && q.born !== null && aged.filter(b => Math.abs(b - q.born) <= 3).length * 3 >= aged.length * 2   // a page's year misread now and then
           && (q.died === null || p.lastSeen <= q.died + 1) && (p.born === null || Math.abs(p.born - q.born) <= 3)) return true;
       const margin = q.firstSeen === q.lastSeen ? 2 : 5;      // one year seen only: little to go by
       if (p.firstSeen < q.firstSeen - margin || p.lastSeen > q.lastSeen + margin) return false;
@@ -1082,16 +1131,39 @@ function mergeGivenOnly(persons) {
       const qw = wives(q);
       return !pw.size || !qw.size || [...pw].some(w => qw.has(w));
     });
-    if (fits.length === 1) joined.set(p, fits[0]);
+    if (fits.length === 1) { joined.set(p, fits[0]); continue; }
+    // two men of the name mixed up (Jakov's own list of 1881 and the lists of Jaakko's widow): each record by itself to the
+    // one it fits, by its year and his wife's name; a record of one dead by then ("Якова Паяриста вдова") to one dead by then
+    for (const r of p.records) {
+      if (r.year === null || !(r.isHead || r.diedBefore !== null)) continue;     // household lists only
+      const rw = recWives(r), dead = r.diedBefore !== null;
+      const fit = full.filter(q => {
+        if (q.given !== p.given || q.firstSeen === null || (p.gender && q.gender && p.gender !== q.gender)) return false;
+        if (r.year < q.firstSeen - 5 || (!dead && r.year > q.lastSeen + 5)) return false;
+        if (q.born !== null && r.year < q.born + (r.role === "parent" || rw.length ? 15 : 0)) return false;
+        if (q.born !== null && r.age !== null && Math.abs(q.born - (r.year - r.age)) > 5) return false;   // not of his age
+        if (!dead && q.died !== null && r.year > q.died + 1) return false;
+        if (dead && q.died === null && (q.diedBefore ?? Infinity) > r.year && q.lastSeen > r.year) return false;
+        const qw = wives(q);
+        return rw.length > 0 && qw.size > 0 && rw.some(w => qw.has(w));
+      });
+      if (fit.length === 1) moved.set(r, fit[0]);
+    }
   }
   const extra = new Map();
   for (const [p, q] of joined) {
     if (!extra.has(q)) extra.set(q, []);
     extra.get(q).push(...p.records);
   }
+  for (const [r, q] of moved) {
+    if (!extra.has(q)) extra.set(q, []);
+    extra.get(q).push(r);
+  }
   for (const p of persons) {
     if (joined.has(p)) continue;
-    out.push(extra.has(p) ? makePerson(p.id, [...p.records, ...extra.get(p)]) : p);
+    const rest = p.records.filter(r => !moved.has(r));
+    if (!rest.length) continue;
+    out.push(extra.has(p) || rest.length < p.records.length ? makePerson(p.id, [...rest, ...(extra.get(p) ?? [])]) : p);
   }
   return out;
 }
@@ -1581,6 +1653,17 @@ function lifeSpan(p) {
 /** Class for a name's colour by gender: men green, women pink */
 const genderText = g => g === "m" ? "gm" : g === "f" ? "gf" : "";
 
+/** A link that searches for the person: surname, given name, birth year (±1) when known, the current order kept */
+function personLink(p, i, cls, html) {
+  const q = readUrl().q, sur = p.surname || q;
+  const u = new URLSearchParams({ q: sur, etu: p.givenShown || p.given });
+  if (p.born !== null) u.set("s", p.born);
+  const j = new URLSearchParams(location.search).get("j");
+  if (j) u.set("j", j);
+  const row = surnameKey(sur) === surnameKey(q) ? "p" + i : "henkilot";   // the same surname: the same persons, so its own row
+  return `<a href="?${esc(u.toString())}#${row}" data-search class="${cls} hover:underline" title="Hae: ${esc(p.name)}">${html}</a>`;
+}
+
 /** A person's wives (or a woman's husbands) as HTML: linked persons first, then names only seen in the records */
 function partners(persons, p) {
   const seen = new Set(), out = [];
@@ -1588,8 +1671,8 @@ function partners(persons, p) {
   const add = (key, html) => { if (!seen.has(key)) { seen.add(key); out.push(html); } };
   for (const s of p.spouses) {
     const q = persons[s];
-    add(q.given + "|" + q.patRoot, `<a href="#p${s}" class="${genderText(q.gender)} hover:underline">${esc([q.givenShown, q.patRoot ? patronymicForm(q.patRoot, q.gender) : ""].join(" ").trim()
-      + nee(q.records.find(r => r.nee)?.nee))}</a>`);
+    add(q.given + "|" + q.patRoot, personLink(q, s, genderText(q.gender), esc([q.givenShown, q.patRoot ? patronymicForm(q.patRoot, q.gender) : ""].join(" ").trim()
+      + nee(q.records.find(r => r.nee)?.nee))));
   }
   const other = p.gender === "f" ? "m" : "f";
   for (const r of p.records)
@@ -1610,7 +1693,7 @@ function treeNode(persons, i, seen, match, filtered, state, depth = 0) {
   state.depth = Math.max(state.depth ?? 0, depth + 1);
   const sp = partners(persons, p);
   let html = `<li><span id="n${i}" class="node ${p.gender} ${p.fatherHow !== "record" && p.fatherHow !== "" ? "guess " : ""}${filtered && match.has(i) ? "hit" : ""}">`
-    + `<a href="#p${i}" class="font-semibold ${genderText(p.gender)} hover:underline">${esc(p.name)}</a> `
+    + personLink(p, i, "font-semibold " + genderText(p.gender), esc(p.name)) + " "
     + `<span class="text-gray-500">${esc(lifeSpan(p))}</span>`
     + (p.places.length ? `<br><span class="text-xs text-gray-500" title="asuinpaikat">⌂ ${esc(homesText(p))}</span>` : "")
     + sp.map(x => `<br><span class="text-xs text-gray-700">● ${p.gender === "f" ? "mies" : "vaimo"} ${x}</span>`).join("") + "</span>";
@@ -1660,32 +1743,32 @@ function render(q, f, result) {
     const p = persons[r], size = [...seen].filter(i => !before.has(i)).length;
     trees += `
       <details id="t${r}" class="py-2">
-        <summary class="cursor-pointer">
-          <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
-          <span class="text-gray-600">${esc(lifeSpan(p))}</span>
-          <span class="block pl-4 text-xs text-gray-400 sm:inline sm:pl-1">${size} henkilöä · ${state.depth} sukupolvea${copyBtn("t" + r)}</span></summary>
+        <summary class="cols cursor-pointer">
+          <span class="min-w-0"><span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>${copyBtn("t" + r)}</span>
+          <span class="text-sm text-gray-600">${esc(lifeSpan(p))}</span>
+          <span class="text-sm text-gray-500">${p.places.length ? "⌂ " + esc(homesText(p)) : ""}</span>
+          <span class="text-sm text-gray-400">${state.depth} sukupolvea</span></summary>
         <div class="mt-2 overflow-x-auto pb-1 pl-4"><ul class="tree" style="min-width:max-content">${tree}</ul></div>
       </details>`;
     treeCount++;
   }
-  tabs.innerHTML = `<a href="#henkilot" class="tab-link">Henkilöt (${match.size})</a>`
-    + `<a href="#sukupuut" class="tab-link">Sukupuut (${treeCount})</a>`
-    + `<a href="#esiintymat" class="tab-link">Esiintymät (${result.hits.length})</a>`;
+  tabs.innerHTML = `<a href="#esiintymat" class="tab-link">Esiintymät (${result.hits.length})</a>`
+    + `<a href="#henkilot" class="tab-link">Henkilöt (${match.size})</a>`
+    + `<a href="#sukupuut" class="tab-link">Sukupuut (${treeCount})</a>`;
 
   // persons: the matches; relatives shown in trees are there too, hidden until linked to
   let shown = 0;                                   // the visible rows striped: every other one shaded
   const personRows = persons.map((p, i) => i).sort(cmp).map(i => {
     const p = persons[i];
-    if (!match.has(i) && !inTrees.has(i)) return "";
+    // the rest only as links' targets: hidden until one is opened by a link (a wife, a father, a child)
     const isMatch = match.has(i);
     return `
       <details id="p${i}" class="py-2 ${isMatch ? (shown++ % 2 ? "stripe" : "") : "extra hidden bg-gray-50"}">
-        <summary class="cursor-pointer">
-          <span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>
-          <span class="text-gray-600">${esc(lifeSpan(p))}</span>
-          <span class="block pl-4 text-xs text-gray-500 sm:inline sm:pl-1"><span class="text-gray-400">${p.records.length} merkintää${isMatch ? "" : " · ei hakuehdoissa, sukupuusta"}</span>
-          ${p.places.length ? `<span>· ⌂ ${esc(homesText(p))}</span>` : ""}
-          ${p.father !== null ? `<span>· isä <a class="${genderText("m")} hover:underline" href="#p${p.father}">${esc(persons[p.father].name)}</a>${p.fatherHow === "patronymic" ? " (päätelty isännimestä)" : p.fatherHow === "page" ? " (päätelty isännimestä ja samalta sivulta)" : ""}</span>` : ""}${inTrees.has(i) ? treeBtn(i) : ""}${copyBtn("p" + i)}</span>
+        <summary class="cols cursor-pointer">
+          <span class="min-w-0"><span class="font-semibold ${genderText(p.gender)}">${esc(p.name)}</span>${inTrees.has(i) ? treeBtn(i) : ""}${copyBtn("p" + i)}${isMatch ? "" : ` <span class="text-xs text-gray-400">ei hakuehdoissa${inTrees.has(i) ? ", sukupuusta" : ""}</span>`}</span>
+          <span class="text-sm text-gray-600">${esc(lifeSpan(p))}</span>
+          <span class="text-sm text-gray-500">${p.places.length ? "⌂ " + esc(homesText(p)) : ""}</span>
+          <span class="text-sm text-gray-400">${p.records.length} riviä</span>
         </summary>
         <ul class="mt-2 space-y-1 pl-4 text-sm">
         ${p.places.length ? `<li>Asuinpaikat: ${p.places.map(h => esc(h.village + (h.house ? " № " + h.house : ""))
@@ -1697,7 +1780,9 @@ function render(q, f, result) {
             ${r.place ? `· <span class="text-gray-500">⌂ ${esc(r.place.village + (r.place.house ? " № " + r.place.house : ""))}</span>` : ""}
             · ${where(r.page, viewUrl(r.page, r.page.kind === "hak" ? [r.given, r.pat, r.sur].join(" ") : r.page.text.slice(...sameLine(r.page, r.at)),
                                       { hash: "p" + i, label: p.name }, [r.given, r.pat, r.sur]), "p" + i)}</li>`).join("")}
-        ${p.children.length ? `<li>Lapset: ${p.children.map(c => `<a class="${genderText(persons[c].gender) || "text-blue-700"} hover:underline" href="#p${c}">${esc(persons[c].name)}</a>`).join(", ")}</li>` : ""}
+        ${p.father !== null || p.mother !== null ? `<li>Vanhemmat: ${[p.father, p.mother].filter(x => x !== null).map(x => personLink(persons[x], x, genderText(persons[x].gender), esc(persons[x].name))).join(", ")}</li>` : ""}
+        ${(() => { const sp = partners(persons, p); return sp.length ? `<li>${p.gender === "m" ? "Vaimo" : "Puoliso"}${sp.length > 1 ? "t" : ""}: ${sp.join(", ")}</li>` : ""; })()}
+        ${p.children.length ? `<li>Lapset: ${p.children.map(c => personLink(persons[c], c, genderText(persons[c].gender) || "text-blue-700", esc(persons[c].name))).join(", ")}</li>` : ""}
         </ul>
       </details>`;
   }).join("");
@@ -1709,49 +1794,68 @@ function render(q, f, result) {
     if (!byBook.has(k)) byBook.set(k, []);
     byBook.get(k).push(h);
   }
+  const reMark = new RegExp(`(?<!\\p{L})(?:${result.alt || "(?!)"})(?!\\p{L})`, "gu");
   const bookIds = new Map();                // k<book>, k<book>-2 when the same book is in two sources
   const occ = [...byBook].map(([book, hits], bi) => {
     const n = hits[0].page.book, id = "k" + n + (bookIds.has(n) ? "-" + (bookIds.get(n) + 1) : "");
     bookIds.set(n, (bookIds.get(n) ?? 0) + 1);
+    // the book in one line: its years, what its pages are, the name as written there, how many rows
+    const ys = hits.map(h => h.page.year).filter(y => y !== null), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const evs = [...new Set(hits.map(h => EVENTS[h.page.kind === "hak" ? "" : h.page.event] || (h.page.kind === "hak" ? "hakemisto" : "")).filter(Boolean))];
+    const forms = new Map();
+    for (const h of hits) for (const w of h.line.match(reMark) ?? []) forms.set(w, (forms.get(w) ?? 0) + 1);
+    const top = [...forms].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w]) => w);
     return `
     <details id="${esc(id)}" class="py-2" data-book="${bi}">
-      <summary class="cursor-pointer"><span class="font-medium">${esc(bookName(hits[0].page.dir))}</span> <span class="text-sm text-gray-500">kirja ${esc(hits[0].page.book)}</span>
-        <span class="text-sm text-gray-400">· ${hits.length} riviä${copyBtn(esc(id))}</span></summary>
-      <table class="mt-2 w-full text-sm"></table>
+      <summary class="cols cursor-pointer">
+        <span class="min-w-0"><span class="font-medium">${esc(bookName(hits[0].page.dir))}</span> <span class="text-sm text-gray-500">kirja ${esc(hits[0].page.book)}</span>${copyBtn(esc(id))}</span>
+        <span class="text-sm text-gray-600">${ys.length ? esc(y0 === y1 ? String(y0) : y0 + "–" + y1) : ""}</span>
+        <span class="text-sm text-gray-500">${esc(evs.join(", "))}</span>
+        <span class="truncate text-sm text-gray-500" title="${esc([...forms.keys()].join(", "))}">${top.map(w => esc(w) + (/\p{Script=Cyrillic}/u.test(w) ? ` <span class="text-gray-400">(${esc(latin(w))})</span>` : "")).join(", ")}</span>
+        <span class="text-sm text-gray-400">${hits.length} riviä</span></summary>
+      <table class="occ-rows mt-2 w-full text-sm"><tbody></tbody></table>
     </details>`;
   }).join("");
-  const reMark = new RegExp(`(?<!\\p{L})(?:${result.alt || "(?!)"})(?!\\p{L})`, "gu");
   const reNear = new RegExp(`(?:\\p{Lu}\\p{L}*\\.?\\s+){0,2}(?:${result.alt || "(?!)"})(?!\\p{L})`, "u");   // an index line's name: up to 2 words + surname
+  // the Latin reading of a Cyrillic line beside it on a wide screen, its surname marked there too
+  const reMarkLat = new RegExp(`(?<!\\p{L})(?:${[...new Set((result.alt || "").split("|").filter(Boolean).map(w => reEsc(latin(w.replace(/\\(.)/g, "$1")))))].sort((a, b) => b.length - a.length).join("|") || "(?!)"})(?!\\p{L})`, "gu");
   const bookRows = [...byBook.values()].map(hits => () => hits.map(({ page: p, line }) => {
     const near = p.kind === "hak" ? reNear.exec(line)?.[0] : null;     // the name: an index line's words before the surname too
     const href = viewUrl(p, near ?? line, undefined, near ? near.split(/\s+/) : line.match(reMark) ?? []);
     return `
     <tr class="border-t border-gray-100 align-top${href ? " cursor-pointer hover:bg-blue-50" : ""}"${href ? ` data-href="${esc(href)}" title="${esc(sourceTip(p))}"` : ""}>
-      <td class="whitespace-nowrap py-1 pr-3 text-gray-600">${viewLink(href, "esiintymat", `s. ${p.page}`, p)}
-        ${p.year || p.event ? `<br><span class="text-xs">${esc([p.year ?? "", EVENTS[p.event] ?? ""].join(" ").trim())}</span>` : ""}</td>
-      <td class="py-1 pr-3">${esc(line).replace(reMark, "<mark>$&</mark>")}
-        ${/\p{Script=Cyrillic}/u.test(line) ? `<br><span class="text-xs text-gray-500">${esc(latin(line))}</span>` : ""}</td>
+      <td class="whitespace-nowrap py-1 pl-4 pr-3 text-gray-600">${viewLink(href, "esiintymat", `s. ${p.page}`, p)}
+        ${p.year || p.event ? `<span class="text-xs text-gray-500"> · ${esc([p.year ?? "", EVENTS[p.event] ?? ""].join(" ").trim())}</span>` : ""}</td>
+      <td class="py-1 pr-6">${esc(line).replace(reMark, "<mark>$&</mark>")}
+        ${/\p{Script=Cyrillic}/u.test(line) ? `<span class="lat-below block text-xs text-gray-500">${esc(latin(line))}</span>` : ""}</td>
+      <td class="lat-col py-1 pr-2 text-gray-500">${/\p{Script=Cyrillic}/u.test(line) ? esc(latin(line)).replace(reMarkLat, "<mark class=\"lat\">$&</mark>") : ""}</td>
+      <td class="fill"></td>
     </tr>`;
   }).join(""));
 
   const main = document.getElementById("main");
   main.className = "w-full flex-1 pb-12";   // the lists from edge to edge, their rows' text in line with the bar's
   main.innerHTML = `
+  <section id="tab-esiintymat" class="tab mt-4">
+    <div class="cols-head"><span>Kirja</span><span>Vuodet</span><span>Merkinnät</span><span>Nimen muodot</span><span>Rivejä</span></div>
+    <div class="bleed stripes">${occ}</div>
+  </section>
   <section id="tab-henkilot" class="tab mt-4">
+    <p class="wrap mb-2 text-sm text-gray-500" role="note">Henkilöt on yhdistetty koneellisesti, joten niissä voi olla virheitä. Tarkista tiedot lähdesivuilta.</p>
     ${result.capped ? `<p class="wrap mb-3 text-sm text-gray-500">Näytetään ${WILD_MAX} yleisintä sopivaa sukunimeä, tarkenna hakua.</p>` : ""}
     ${match.size ? "" : `<p class="wrap mb-3">Hakuehdot täyttäviä henkilöitä ei löytynyt.</p>`}
+    ${match.size ? `<div class="cols-head"><span>Nimi</span><span>Elinaika</span><span>Asuinpaikat</span><span>Rivejä</span></div>` : ""}
     <div class="bleed">${personRows}</div>
   </section>
   <section id="tab-sukupuut" class="tab mt-4">
-    ${trees ? `<div class="bleed stripes">${trees}</div>` : `<p class="wrap">${filtered ? "Hakuehdot täyttäviä henkilöitä ei löytynyt sukupuista." : "Sukulaisuuksia ei löytynyt."}</p>`}
+    <p class="wrap mb-2 text-sm text-gray-500" role="note">Sukupuut on yhdistetty koneellisesti, joten niissä voi olla virheitä. Tarkista tiedot lähdesivuilta.</p>
+    ${trees ? `<div class="cols-head"><span>Suvun vanhin</span><span>Elinaika</span><span>Asuinpaikat</span><span>Sukupolvia</span></div><div class="bleed stripes">${trees}</div>` : `<p class="wrap">${filtered ? "Hakuehdot täyttäviä henkilöitä ei löytynyt sukupuista." : "Sukulaisuuksia ei löytynyt."}</p>`}
   </section>
-  <section id="tab-esiintymat" class="tab mt-4">
-    <div class="bleed stripes">${occ}</div>
-  </section>`;
+  `;
 
   document.querySelectorAll("#tab-esiintymat details").forEach(d => d.addEventListener("toggle", () => {
     const t = d.querySelector("table");
-    if (d.open && !t.innerHTML) t.innerHTML = bookRows[+d.dataset.book]();
+    if (d.open && !t.tBodies[0].innerHTML) t.tBodies[0].innerHTML = bookRows[+d.dataset.book]();
   }));
   // a whole row of the occurrences opens its text, as its link does (ctrl/⌘ or the middle button: a new tab)
   const openRow = (e, tab) => {
@@ -1781,11 +1885,15 @@ function showTab() {
   const hash = location.hash.slice(1);
   const row = hash && document.getElementById(hash)?.closest(".bleed > details") || null;
   const person = row?.id.startsWith("p") ? row : null;
-  const tab = row ? row.closest("section.tab").id.slice(4) : document.getElementById("tab-" + hash) ? hash : "henkilot";
+  const tab = row ? row.closest("section.tab").id.slice(4) : document.getElementById("tab-" + hash) ? hash : "esiintymat";
   document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + tab));
   document.querySelectorAll("#tabs .tab-link").forEach(a => a.classList.toggle("active", a.hash === "#" + tab));
   document.querySelectorAll("details.extra").forEach(d => d.classList.toggle("hidden", d !== person));
   if (row) row.open = true;
+  else if (tab === "henkilot") {             // a search that found just one person: it opened
+    const shown = document.querySelectorAll("#tab-henkilot details:not(.extra)");
+    if (shown.length === 1) shown[0].open = true;
+  }
   const box = hash.startsWith("n") ? document.getElementById(hash) : null;   // a box in a tree: it in the middle, flashed
   setTimeout(() => {
     if (box) { box.scrollIntoView({ block: "center", inline: "center" }); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
@@ -1825,7 +1933,7 @@ function go(params, tab) {
   run();
 }
 
-let ready = null;
+let ready = null, rendered = null;     // rendered: the search shown now
 async function run() {
   if (new URLSearchParams(location.search).has("teksti")) return;      // the text viewer, no search
   const { q, f } = readUrl();
@@ -1839,20 +1947,28 @@ async function run() {
   await new Promise(r => setTimeout(r, 0));
   const t = performance.now();
   render(q, f, search(q));
+  rendered = location.search;
   status("");
   console.log(`haku ${Math.round(performance.now() - t)} ms`);
 }
 
 document.getElementById("search").addEventListener("submit", e => {
   e.preventDefault();
-  go(new URLSearchParams(new FormData(e.target)), "henkilot");
+  go(new URLSearchParams(new FormData(e.target)), "esiintymat");
 });
 document.getElementById("search").j.addEventListener("change", e => {   // a new order: the same tab, sorted
   const tab = location.hash.slice(1);
-  go(new URLSearchParams(new FormData(e.target.form)), /^p\d+$/.test(tab) || !tab ? "henkilot" : tab);
+  go(new URLSearchParams(new FormData(e.target.form)), /^p\d+$/.test(tab) ? "henkilot" : !tab ? "esiintymat" : tab);
 });
-window.addEventListener("popstate", run);
+// a link to a row on the page (#p12) is a history step too: the same search shown already, only its tab and row
+window.addEventListener("popstate", () => rendered === location.search && document.getElementById("tab-esiintymat") ? showTab() : run());
 window.addEventListener("hashchange", showTab);
+document.addEventListener("click", e => {   // a person's link: that person searched, the books already loaded
+  const a = e.target.closest("a[data-search]");
+  if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  go(new URLSearchParams(a.search), a.hash.slice(1));
+});
 document.getElementById("tabs").addEventListener("click", e => {   // the open tab clicked again: all its rows closed, or all opened when none is
   const a = e.target.closest(".tab-link");
   if (!a?.classList.contains("active")) return;
@@ -1943,13 +2059,13 @@ async function viewer(u) {
   // own when the viewer was opened from the search in this tab (the search as it was left), else the same search anew.
   const search = document.getElementById("search");
   search.style.display = "none";
-  const haku = new URLSearchParams(u.get("haku") || ""), paluu = u.get("paluu") || "henkilot", nimi = u.get("nimi") || "";
+  const haku = new URLSearchParams(u.get("haku") || ""), paluu = u.get("paluu") || "esiintymat", nimi = u.get("nimi") || "";
   const searchUrl = hash => "./" + (haku.toString() ? "?" + haku : "") + "#" + hash;
   const what = [haku.get("q") || "Pajarinen", haku.get("etu")].filter(Boolean).join(", ");
   search.insertAdjacentHTML("afterend", `
     <nav class="flex min-w-0 flex-1 items-center gap-3 text-sm">
       <div class="hscroll flex min-w-0 flex-1 items-center gap-x-2 whitespace-nowrap">
-      <a href="${esc(searchUrl("henkilot"))}" class="crumb">Haku: ${esc(what)}</a>
+      <a href="${esc(searchUrl("esiintymat"))}" class="crumb">Haku: ${esc(what)}</a>
       ${nimi ? `<span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><a href="${esc(searchUrl(paluu))}" data-return class="crumb">${esc(nimi)}</a>` : ""}
       <span class="sep px-1 text-3xl leading-none" style="margin-top:-.2rem" aria-hidden="true">›</span><span class="font-medium text-white">Teksti <span class="note font-normal">(${esc(file.split("/")[2] || "")})</span></span>
       </div>
