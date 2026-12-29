@@ -564,6 +564,8 @@ def main():
             a, b = int(m[1]), int(m[2] or m[1])
         files = [page_file(pdf.stem, n) for n in range(a, b + 1)]
         least = 0 if not all(f.exists() for f in files) else min(json.loads(f.read_text())["passes"] for f in files)
+        if least and not (out_path(pdf, "").parent / f"ocr-pass-{least}.txt").exists():
+            publish(pdf)        # read in full, but stopped (reboot, kill -9) before its text was written
         plan.append((least, b - a, pdf, list(range(a, b + 1))))
     # all books advance together: the least-read first, short books before long ones
     plan.sort(key=lambda p: p[:2])
