@@ -357,10 +357,25 @@ class Reader:
         """jobs: [(crop, known candidate token ids)] -> per job {text: [ids, log-probability]}."""
         if not jobs:
             return []
-        for m in ("cyr", "lat"):        # only one recognizer fits on the card
-            self.rec[m].to("cpu" if m != s else self.dev)
+        for m in ("cyr", "lat"):        # only one recognizer fits on the card: the other off it first
+            if m != s:
+                self.rec[m].to("cpu")
         if self.dev == "cuda":
             torch.cuda.empty_cache()
+        try:
+            self.rec[s].to(self.dev)
+            fits = True
+        except torch.OutOfMemoryError:  # the desktop holds part of the card: as when a single line does not fit, below
+            fits = False
+        if not fits:
+            self.rec[s].to("cpu")
+            torch.cuda.empty_cache()
+            print("  graphics memory is full, continuing on the processor (slower)", flush=True)
+            gpu, self.dev = self.dev, "cpu"
+            try:
+                return self.read(s, jobs, beams)
+            finally:
+                self.dev = gpu
         size, results, i = 4 if beams == 1 else 2, [], 0
         t0 = shown = time.time()
         say(f"    reading {len(jobs)} {SCRIPT[s]} lines on {self.dev}" + (f", {beams} beams" if beams > 1 else ""))
