@@ -5,19 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pajaristen yhdistetty sukupuu – Taipaleen ortodoksisen seurakunnan kirjoista</title>
 <style>
-  :root { --ink:#1f2937; --mute:#6b7280; --line:#94a3b8; --m:#166534; --f:#9d174d; --bg:#fafaf7; }
+  /* the colours and shapes of index.html */
+  :root { --ink:#111827; --mute:#6b7280; --line:#cbd5e1; --m:#15803d; --f:#db2777; }
   * { box-sizing:border-box; }
-  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  h1 { font-size:1.5rem; margin:0; padding:.5rem 1rem; }
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:#fff; }
+  .titlebar { background:#1f2937; color:#fff; padding:.75rem 1rem; }
+  .titlebar a { color:inherit; } .titlebar p { margin:0; font-size:.875rem; line-height:1.25rem; color:#cbd5e1; }
+  h1 { font-size:1.125rem; line-height:1.75rem; font-weight:600; margin:0; }
   #scroll { flex:1; min-height:0; overflow:auto; }
-  p { margin:.4rem 0; } a { color:#1d4ed8; } .mute { color:var(--mute); }
+  p { margin:.4rem 0; } a { color:#1d4ed8; text-decoration:none; } a:hover, .titlebar a, .text p a { text-decoration:underline; } .mute { color:var(--mute); }
   /* the tree: a column for each generation, a parent level with the first child. Lines run 24px below the top of a person's part. */
-  .text { position:sticky; left:0; max-width:56rem; padding:.2rem 1rem 1rem; }
-  .text h2 { font-size:1.2rem; margin:1.2rem 0 .3rem; } .text ul { margin:.3rem 0; padding-left:1.2rem; } .text li { margin:.25rem 0; }
+  .text { position:sticky; left:0; padding:.75rem 1rem 1rem; font-size:.95rem; } .text p { max-width:56rem; }
+  .text h2 { font-size:1.125rem; font-weight:600; margin:1.2rem 0 .3rem; }
+  .text ul { list-style:none; margin:.5rem -1rem; padding:0; border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; }
+  .text li { padding:.45rem 1rem; } .text li + li { border-top:1px solid #e5e7eb; } .text li:nth-child(even) { background:#f3f4f6; }
+  footer { position:sticky; left:0; border-top:1px solid #e5e7eb; padding:1.5rem 1rem; text-align:center; font-size:.875rem; color:var(--mute); }
   #cols { width:max-content; min-width:100%; }
   #gens, #tree { width:max-content; min-width:100%; padding:.5rem 1rem; }
-  #gens { position:sticky; top:0; z-index:3; display:flex; gap:var(--gap); background:#374151; color:#fff; font-weight:600; }
-  #gens span { flex:none; width:var(--box); padding-left:.6rem; line-height:1.3; } #gens small { display:block; font-weight:400; font-size:.88rem; }
+  #gens { position:sticky; top:0; z-index:3; display:flex; gap:var(--gap); background:#374151; color:#e5e7eb; font-weight:600; box-shadow:inset 0 -1px 0 #1f2937; }
+  #gens span { flex:none; width:var(--box); padding-left:.6rem; line-height:1.3; } #gens small { display:block; font-weight:400; font-size:.875rem; color:#d1d5db; }
   .p { position:relative; display:flex; align-items:flex-start; padding-top:6px; }
   .kids { position:relative; margin-top:-6px; padding-left:var(--gap); }
   .kids::before { content:""; position:absolute; left:0; top:27px; width:calc(var(--gap) / 2); border-top:2px solid var(--line); }
@@ -25,33 +31,35 @@
   .kids > .p::after { content:""; position:absolute; left:calc(var(--gap) / -2); top:0; bottom:0; border-left:2px solid var(--line); }
   .kids > .p:first-child::after { top:27px; } .kids > .p:last-child::after { bottom:auto; height:28px; }
   .kids > .p:only-child::after { display:none; }
-  .kids > .guess::before { border-top:3px dashed #d97706; }
+  .kids > .guess::before { border-top:2px dashed #ca8a04; }
   #tree > .p > .kids > .p { padding-bottom:28px; }
   .box { position:relative; z-index:1; display:block; flex:none; width:var(--box); min-height:44px; text-align:left; font:inherit; line-height:1.35; color:var(--ink); cursor:pointer;
-         border:1px solid #cbd5e1; border-left:5px solid #9ca3af; border-radius:8px; background:#fff; padding:.4rem .6rem; }
-  .box b, .box span { display:block; } .box b { font-size:1.05rem; } .box span { font-size:.9rem; color:#374151; }
-  .box .gen { font-size:.78rem; font-weight:600; color:#92400e; }
+         border:2px solid #cbd5e1; border-radius:.375rem; background:#fff; padding:.35rem .6rem; }
+  .box b, .box span { display:block; } .box b { font-weight:600; } .box span { font-size:.875rem; color:#374151; }
+  .box .gen { font-size:.75rem; color:var(--mute); }
   .box .place { color:var(--mute); }
-  .box.m { border-color:#bbf7d0; border-left-color:var(--m); background:#f0fdf4; }
-  .box.f { border-color:#fbcfe8; border-left-color:var(--f); background:#fdf2f8; }
-  .box.gap { border-style:dashed; background:#fffbeb; border-color:#d97706; }
-  .box.now { outline:3px solid #2563eb; } .box:hover { filter:brightness(.97); }
-  dialog { border:1px solid #cbd5e1; border-radius:12px; padding:1rem 1.2rem; max-width:36rem; width:calc(100vw - 2rem); max-height:85vh; overflow:auto; color:var(--ink); }
+  .box.m b { color:var(--m); } .box.f b { color:var(--f); }
+  .box.gap { border-style:dashed; } .box.gap b { color:#4b5563; }
+  .box:hover { background:#eff6ff; } .box.now { background:#fef9c3; border-color:#ca8a04; }
+  dialog { border:1px solid #cbd5e1; border-radius:.375rem; padding:1rem 1.2rem; max-width:36rem; width:calc(100vw - 2rem); max-height:85vh; overflow:auto; color:var(--ink); }
   dialog::backdrop { background:rgba(0,0,0,.35); }
   dialog h3 { margin:0 2rem .3rem 0; } dialog ul { margin:.2rem 0; padding-left:1.2rem; }
   dialog .x { position:absolute; right:.8rem; top:.7rem; font:inherit; border:0; background:none; font-size:1.3rem; cursor:pointer; }
-  .warn { background:#fef3c7; border-radius:6px; padding:.2rem .5rem; }
-  .lnk { font:inherit; border:0; padding:0; background:none; color:#1d4ed8; text-decoration:underline; cursor:pointer; text-align:left; }
+  .warn { background:#fef9c3; border-radius:.25rem; padding:.2rem .5rem; }
+  .lnk { font:inherit; border:0; padding:0; background:none; color:#1d4ed8; cursor:pointer; text-align:left; } .lnk:hover { text-decoration:underline; }
   @media print { body { display:block; height:auto; } #scroll { overflow:visible; } }
 </style>
 </head>
 <body>
+<div class="titlebar">
 <h1>Pajaristen sukupuu</h1>
+<p>Lähde: Taipaleen ortodoksisen seurakunnan kirkonkirjat, Kansallisarkisto, <a href="https://astia.narc.fi/" target="_blank">Astia-palvelu</a></p>
+</div>
 <div id="scroll">
 <div class="text">
 <p>Tähän sukupuuhun on koottu Taipaleen ortodoksisen seurakunnan kirkonkirjoissa vuodesta 1809 1920-luvun alkuun mainitut Pajariset, yhteensä <span id="count"></span> henkilöä. Kirjoissa nimi on myös muodossa Bajarinen, Паяриненъ tai Баяринъ. Suku asui etenkin Sotkumassa, Polvijärvellä ja Kuorevaarassa.</p>
 <p>Kirjojen alkaessa Pajarisia oli jo monta perhettä, eikä niiden yhteistä esi-isää tunneta. Siksi puu alkaa kysymysmerkistä ja sukupolvet on laskettu kunkin haaran vanhimmasta henkilöstä. Sukupolven vuodet ovat sen ensimmäinen ja viimeinen tiedossa oleva syntymävuosi.</p>
-<p><b>?</b> = ei tiedossa · <b>n.</b> = noin, vuosi laskettu iästä · <b>s.</b> = syntynyt · <b>k.</b> = kuollut · <b>⚭</b> = puoliso ja vihkivuosi · <span style="color:#b45309;font-weight:700">- - -</span> = arveltu yhteys. Suuri osa kirjoista on luettu koneellisesti, joten tiedoissa voi olla virheitä. Napauta henkilöä, niin näet hänen lähteensä. Kaikki lähteet ovat <a href="#sources">sivun lopussa</a>.</p>
+<p><b>?</b> = ei tiedossa · <b>n.</b> = noin, vuosi laskettu iästä · <b>s.</b> = syntynyt · <b>k.</b> = kuollut · <b>⚭</b> = puoliso ja vihkivuosi · <b style="color:var(--m)">mies</b> · <b style="color:var(--f)">nainen</b> · <span style="color:#ca8a04;font-weight:700">- - -</span> = arveltu yhteys. Suuri osa kirjoista on luettu koneellisesti, joten tiedoissa voi olla virheitä. Napauta henkilöä, niin näet hänen lähteensä. Kaikki lähteet ovat <a href="#sources">sivun lopussa</a>.</p>
 </div>
 <div id="cols"><div id="gens"></div><div id="tree"></div></div>
 <div class="text" id="sources">
@@ -62,6 +70,7 @@
 <p>Hakemiston mukaan näillä sivuilla on Pajarinen, useimmiten vaimona, leskenä tai äitinä toisen suvun kohdalla. Osa on luultavasti jo puussa.</p>
 <ul id="rest"></ul>
 </div>
+<footer><a href="./">Sukunimihaku</a> · <a href="https://github.com/jukkapajarinen/sukututkimus" target="_blank">GitHub</a></footer>
 </div>
 <dialog id="dlg"></dialog>
 
@@ -584,13 +593,13 @@ $("tree").append(draw(P[0]));
 const born = p => /^(k\.|\?|mainittu|\d+-luku)/.test(p.life) ? null : +p.life.split(/ – | · /)[0].match(/\d{4}/)?.[0] || +p.life.match(/^\d.*? – .*?(\d{4})/)?.[1] || null;
 const years = i => { const ys = P.filter(p => p.gen && p.depth === i).map(born).filter(Boolean); return `s. ${Math.min(...ys)}–${Math.max(...ys)}`; };
 $("gens").innerHTML = Array.from({ length: COLS }, (_, i) => `<span>${i ? i + ". sukupolvi" : "?"}<small>${i ? years(i) : "ennen vuotta 1750"}</small></span>`).join("");
-const TINTS = ["#f3f4f6", "#fdf3d8", "#e0edfb", "#efe6fa", "#fde8d9", "#dcf1f0", "#eceadb"];   // a background for each column
+const TINT = i => i % 2 ? "#f3f4f6" : "#fff";                     // the columns striped, as the rows in index.html
 let BOX;
 function fit() {                                                // the columns share the page's width, but stay wide enough to read
   const w = Math.floor(($("scroll").clientWidth - 32 + GAP) / COLS - GAP);
   document.body.style.setProperty("--box", (BOX = Math.min(260, Math.max(170, w))) + "px"); document.body.style.setProperty("--gap", GAP + "px");
   const end = i => i < COLS - 1 ? 16 + (i + 1) * (BOX + GAP) - GAP / 2 + "px" : "100%";
-  $("tree").style.background = `linear-gradient(to right, ${TINTS.map((c, i) => `${c} ${i ? end(i - 1) : 0} ${end(i)}`).join(", ")})`;
+  $("tree").style.background = `linear-gradient(to right, ${Array.from({ length: COLS }, (_, i) => `${TINT(i)} ${i ? end(i - 1) : 0} ${end(i)}`).join(", ")})`;
 }
 fit(); onresize = fit;
 
