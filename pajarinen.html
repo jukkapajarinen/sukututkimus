@@ -12,9 +12,12 @@
   #scroll { flex:1; min-height:0; overflow:auto; }
   p { margin:.4rem 0; } a { color:#1d4ed8; } .mute { color:var(--mute); }
   /* the tree: a column for each generation, a parent level with the first child. Lines run 24px below the top of a person's part. */
+  .text { position:sticky; left:0; max-width:56rem; padding:.2rem 1rem 1rem; }
+  .text h2 { font-size:1.2rem; margin:1.2rem 0 .3rem; } .text ul { margin:.3rem 0; padding-left:1.2rem; } .text li { margin:.25rem 0; }
+  #cols { width:max-content; min-width:100%; }
   #gens, #tree { width:max-content; min-width:100%; padding:.5rem 1rem; }
   #gens { position:sticky; top:0; z-index:3; display:flex; gap:var(--gap); background:#374151; color:#fff; font-weight:600; }
-  #gens span { flex:none; width:var(--box); padding-left:.6rem; }
+  #gens span { flex:none; width:var(--box); padding-left:.6rem; line-height:1.3; } #gens small { display:block; font-weight:400; font-size:.88rem; }
   .p { position:relative; display:flex; align-items:flex-start; padding-top:6px; }
   .kids { position:relative; margin-top:-6px; padding-left:var(--gap); }
   .kids::before { content:""; position:absolute; left:0; top:27px; width:calc(var(--gap) / 2); border-top:2px solid var(--line); }
@@ -44,7 +47,22 @@
 </head>
 <body>
 <h1>Pajaristen sukupuu</h1>
-<div id="scroll"><div id="gens"></div><div id="tree"></div></div>
+<div id="scroll">
+<div class="text">
+<p>Tähän sukupuuhun on koottu Taipaleen ortodoksisen seurakunnan kirkonkirjoissa vuodesta 1809 1920-luvun alkuun mainitut Pajariset, yhteensä <span id="count"></span> henkilöä. Kirjoissa nimi on myös muodossa Bajarinen, Паяриненъ tai Баяринъ. Suku asui etenkin Sotkumassa, Polvijärvellä ja Kuorevaarassa.</p>
+<p>Kirjojen alkaessa Pajarisia oli jo monta perhettä, eikä niiden yhteistä esi-isää tunneta. Siksi puu alkaa kysymysmerkistä ja sukupolvet on laskettu kunkin haaran vanhimmasta henkilöstä. Sukupolven vuodet ovat sen ensimmäinen ja viimeinen tiedossa oleva syntymävuosi.</p>
+<p><b>?</b> = ei tiedossa · <b>n.</b> = noin, vuosi laskettu iästä · <b>s.</b> = syntynyt · <b>k.</b> = kuollut · <b>⚭</b> = puoliso ja vihkivuosi · <span style="color:#b45309;font-weight:700">- - -</span> = arveltu yhteys. Suuri osa kirjoista on luettu koneellisesti, joten tiedoissa voi olla virheitä. Napauta henkilöä, niin näet hänen lähteensä. Kaikki lähteet ovat <a href="#sources">sivun lopussa</a>.</p>
+</div>
+<div id="cols"><div id="gens"></div><div id="tree"></div></div>
+<div class="text" id="sources">
+<h2>Lähteet</h2>
+<p>Taipaleen ortodoksisen seurakunnan kirkonkirjat, Kansallisarkisto. Sivunumerosta aukeaa sivun teksti ja skannattu kuva.</p>
+<ul id="books"></ul>
+<h2>Sivut, joiden Pajarisia ei ole sijoitettu puuhun</h2>
+<p>Hakemiston mukaan näillä sivuilla on Pajarinen, useimmiten vaimona, leskenä tai äitinä toisen suvun kohdalla. Osa on luultavasti jo puussa.</p>
+<ul id="rest"></ul>
+</div>
+</div>
 <dialog id="dlg"></dialog>
 
 <!-- The data. One person per line, two spaces deeper than the parent.
@@ -493,11 +511,16 @@ const NAMES = { 418760: "Rippikirja 1809–1828", 423532: "Rippikirja 1830–186
   432855: "Rippikirja 1870–1879", 437915: "Rippikirja 1885", 447293: "Rippikirja n. 1900–1909", 450036: "Rippikirja n. 1911–1916", 452046: "Pääkirja 1859", 452505: "Pääkirja n. 1881", 454002: "Pääkirja n. 1885–1895",
   456595: "Pääkirja 1895–1905, talolliset", 457121: "Pääkirja 1895–1905, torpparit ja loiset", 457534: "Pääkirja 1900-luku", 460693: "Pääkirja 1900-luku, torpparit ja loiset",
   501338: "Muut luettelot", 536563: "Avioliittokuulutukset ja todistukset", 536964: "Perukirjat 1814–1876", 537433: "Perukirjat 1890–1907" };
-function source(ref) {
+function book(ref) {
   const [b, p] = ref.split(":"), dir = SERIES.find(([lo, hi]) => +b >= lo && +b <= hi)[2], pass = b === "471217" || b === "506242" ? 2 : 1;
-  const name = NAMES[b] ?? (dir === C ? "Metrikka" : dir === J ? "Vihkitutkinta" : "Muuttaneet");
-  const url = "index.html?" + new URLSearchParams({ teksti: `${dir}/1298${b}/ocr-pass-${pass}`, sivu: p });
-  return `<li><a href="${esc(url)}">${name}</a> <span class="mute">1298${b}, s. ${p}</span></li>`;
+  return { id: "1298" + b, p: +p, name: NAMES[b] ?? (dir === C ? "Metrikka" : dir === J ? "Vihkitutkinta" : "Muuttaneet"),
+           url: esc("index.html?" + new URLSearchParams({ teksti: `${dir}/1298${b}/ocr-pass-${pass}`, sivu: p })) };
+}
+const source = ref => { const s = book(ref); return `<li><a href="${s.url}">${s.name}</a> <span class="mute">${s.id}, s. ${s.p}</span></li>`; };
+// the sources a book at a time, in the order of the books' ids (the archive's series), each page a link
+function bookList(refs) {
+  const books = Map.groupBy([...new Set(refs)].map(book).sort((a, b) => a.id - b.id || a.p - b.p), s => s.id);
+  return [...books.values()].map(ps => `<li><b>${ps[0].name}</b> <span class="mute">${ps[0].id}</span>, s. ${ps.map(s => `<a href="${s.url}">${s.p}</a>`).join(", ")}</li>`).join("");
 }
 
 // ---- the data lines to persons
@@ -558,12 +581,24 @@ function show(p) {
 $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
 const COLS = Math.max(...P.map(p => p.depth)) + 1, GAP = 28;
 $("tree").append(draw(P[0]));
-$("gens").innerHTML = Array.from({ length: COLS }, (_, i) => `<span>${i ? i + ". sukupolvi" : "?"}</span>`).join("");
+const born = p => /^(k\.|\?|mainittu|\d+-luku)/.test(p.life) ? null : +p.life.split(/ – | · /)[0].match(/\d{4}/)?.[0] || +p.life.match(/^\d.*? – .*?(\d{4})/)?.[1] || null;
+const years = i => { const ys = P.filter(p => p.gen && p.depth === i).map(born).filter(Boolean); return `s. ${Math.min(...ys)}–${Math.max(...ys)}`; };
+$("gens").innerHTML = Array.from({ length: COLS }, (_, i) => `<span>${i ? i + ". sukupolvi" : "?"}<small>${i ? years(i) : "ennen vuotta 1750"}</small></span>`).join("");
+const TINTS = ["#f3f4f6", "#fdf3d8", "#e0edfb", "#efe6fa", "#fde8d9", "#dcf1f0", "#eceadb"];   // a background for each column
+let BOX;
 function fit() {                                                // the columns share the page's width, but stay wide enough to read
   const w = Math.floor(($("scroll").clientWidth - 32 + GAP) / COLS - GAP);
-  document.body.style.setProperty("--box", Math.min(260, Math.max(170, w)) + "px"); document.body.style.setProperty("--gap", GAP + "px");
+  document.body.style.setProperty("--box", (BOX = Math.min(260, Math.max(170, w))) + "px"); document.body.style.setProperty("--gap", GAP + "px");
+  const end = i => i < COLS - 1 ? 16 + (i + 1) * (BOX + GAP) - GAP / 2 + "px" : "100%";
+  $("tree").style.background = `linear-gradient(to right, ${TINTS.map((c, i) => `${c} ${i ? end(i - 1) : 0} ${end(i)}`).join(", ")})`;
 }
 fit(); onresize = fit;
+
+// ---- the text
+$("count").textContent = P.filter(p => p.g !== "u" && !isGap(p)).length;
+$("books").innerHTML = bookList(P.flatMap(p => p.refs));
+$("rest").innerHTML = bookList(`437915:67 452046:16 452046:44 452046:45 452046:54 452046:63 452046:64 452046:68 452046:69 452046:70 452046:76
+  454002:116 454002:307 454002:340 454002:486 454002:491 454002:495 454002:595`.split(/\s+/));
 </script>
 </body>
 </html>
