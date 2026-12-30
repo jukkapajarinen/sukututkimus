@@ -22,10 +22,12 @@
   .text h2 { margin-top:2.2rem; margin-bottom:.8rem; font-size:1.125rem; font-weight:600; } #sources h2:first-child { margin-top:.5rem; }
   .text ol { list-style:none; margin:.5rem -1rem; padding:0; border:solid var(--edge); border-width:1px 0; font-size:.95rem; }
   .text li { padding:.45rem 1rem; } .text li + li { border-top:1px solid var(--edge); } .text li:nth-child(even) { background:#f3f4f6; }
+  .pages { display:flex; flex-wrap:wrap; gap:.1rem 1.4rem; } .pages span { white-space:nowrap; }
   footer { position:sticky; left:0; border-top:1px solid var(--edge); padding:1.5rem 1rem; text-align:center; font-size:.875rem; color:var(--mute); }
   #cols { width:max-content; min-width:100%; }
   #gens, #tree { width:max-content; min-width:100%; padding:.5rem 1rem; }
-  #gens { position:sticky; top:0; z-index:3; display:flex; gap:var(--gap); background:#e0e7f1; color:var(--ink); font-weight:600; border:solid var(--line); border-width:2px 0; }
+  #gens { position:sticky; top:0; z-index:3; background:#e0e7f1; color:var(--ink); font-weight:600; border:solid var(--line); border-width:2px 0; }
+  #gens > div { display:flex; gap:var(--gap); }
   #gens span + span::before { content:""; position:absolute; left:calc(var(--gap) / -2); top:-.5rem; bottom:-.5rem; border-left:2px solid var(--line); }
   #gens span { position:relative; flex:none; width:var(--box); padding-left:.6rem; line-height:1.3; } #gens small { display:block; font-weight:400; font-size:.875rem; color:#4b5563; white-space:nowrap; }
   .p { position:relative; display:flex; align-items:flex-start; padding-top:6px; }
@@ -53,7 +55,26 @@
   .facts td { padding:.35rem 0; border-top:1px solid #f3f4f6; } .facts tr:first-child td { border-top:0; }
   dialog .x { position:absolute; right:.8rem; top:.7rem; font:inherit; border:0; background:none; font-size:1.3rem; cursor:pointer; }
   .lnk { font:inherit; border:0; padding:0; background:none; color:#1d4ed8; cursor:pointer; text-align:left; } .lnk:hover { text-decoration:underline; }
-  @media print { body { display:block; height:auto; } #scroll { overflow:visible; } }
+  /* on paper: A4 on its side, all the generations across the page and their heading row at the top of every page */
+  @page { size:A4 landscape; margin:10mm; }
+  @media print {
+    body { --gap:5mm !important; --box:35mm !important; display:block; height:auto; font-size:10pt; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    #scroll { overflow:visible; } dialog, footer, .screen { display:none; }
+    .titlebar { background:none; color:var(--ink); padding:0; } .titlebar p { color:#4b5563; }
+    .text { position:static; padding:.5rem 0; } .text p { max-width:none; } .text h2 { break-after:avoid; } .text li { break-inside:avoid; } .text ol { margin:.5rem 0; font-size:8.5pt; }
+    a, .text p a { color:inherit; text-decoration:none; }
+    #cols { display:table; width:100%; min-width:0; } #gens { display:table-header-group; position:static; break-inside:avoid; } #tree { display:table-row-group; background:none !important; }
+    #gens > div { border:solid var(--line); border-width:2px 0; padding:.3rem 0; margin-bottom:.4rem; font-size:9pt; } #gens span { padding-left:.4rem; } #gens small { font-size:7pt; }
+    #gens span + span::before { top:-.3rem; bottom:-.3rem; }
+    .box { break-inside:avoid; min-height:0; padding:.2rem .4rem; line-height:1.2; overflow-wrap:anywhere; } .box b { font-size:8.5pt; } .box span { font-size:7.5pt; } .box .gen { font-size:7pt; }
+    .box.now { background:#fff; border-color:var(--line); }
+    #tree > .p > .kids > .p { padding-bottom:14px; }
+    /* the line down past a person is a border here, as it must grow when a page break pushes the boxes down */
+    .kids > .p { margin-left:calc(var(--gap) / -2); padding-left:calc(var(--gap) / 2 - 2px); border-left:2px solid var(--line); } .kids > .p:last-child { border-color:transparent; }
+    .kids > .p::before { left:-2px; } .kids > .p::after { display:none; left:-2px; }
+    .kids > .p:first-child:not(:only-child)::after { display:block; top:0; bottom:auto; height:27px; border-color:#fff; } .kids > .p:last-child:not(:only-child)::after { display:block; }
+    #sources { break-before:page; }
+  }
 </style>
 </head>
 <body>
@@ -65,13 +86,13 @@
 <div class="text">
 <p class="lead">Tähän sukupuuhun on koottu Taipaleen ortodoksisen seurakunnan kirkonkirjoissa vuodesta 1809 1920-luvun alkuun mainitut Pajariset, yhteensä <span id="count"></span> henkilöä. Kirjoissa nimi on myös muodossa Bajarinen, Паяриненъ tai Баяринъ. Suku asui etenkin Sotkumassa, Polvijärvellä ja Kuorevaarassa.</p>
 <p class="lead">Kirjojen alkaessa Pajarisia oli jo monta perhettä, eikä niiden yhteistä esi-isää tunneta. Siksi puu alkaa kysymysmerkistä ja sukupolvet on laskettu kunkin haaran vanhimmasta henkilöstä. Sukupolven vuodet ovat sen ensimmäinen ja viimeinen tiedossa oleva syntymävuosi, ja niiden perässä on henkilöiden määrä. Puun lopussa on lisäksi <span id="nogen"></span> henkilöä, joiden sukupolvi ei ole tiedossa.</p>
-<p class="lead">Suuri osa kirjoista on luettu koneellisesti, joten tiedoissa voi olla virheitä. Napauta henkilöä, niin näet hänen lähteensä. Kaikki lähteet ovat <a href="#sources">sivun lopussa</a>.</p>
+<p class="lead">Suuri osa kirjoista on luettu koneellisesti, joten tiedoissa voi olla virheitä. <span class="screen">Napauta henkilöä, niin näet hänen lähteensä. </span>Kaikki lähteet ovat <a href="#sources">sivun lopussa</a>.</p>
 <p><span class="t m">mies</span> <span class="t f">nainen</span> ? = ei tiedossa · <span class="t u">katkoviiva</span> = arveltu tai tuntematon · n. = noin, vuosi laskettu iästä · s. = syntynyt · k. = kuollut · ⚭ = puoliso ja vihkivuosi</p>
 </div>
 <div id="cols"><div id="gens"></div><div id="tree"></div></div>
 <div class="text" id="sources">
 <h2>Lähteet</h2>
-<p>Taipaleen ortodoksisen seurakunnan kirkonkirjat, Kansallisarkisto, <a href="https://astia.narc.fi/" target="_blank">Astia-palvelu</a>. Sivunumerosta aukeaa skannattu kuva Astia-palvelussa.</p>
+<p>Taipaleen ortodoksisen seurakunnan kirkonkirjat, Kansallisarkisto, <a href="https://astia.narc.fi/" target="_blank">Astia-palvelu</a>. "Teksti ja kuva" avaa sivun tekstin skannatun kuvan rinnalla, Pajaristen rivit korostettuina; "Astia" avaa kuvan Astia-palvelussa.</p>
 <ol id="books"></ol>
 <h2>Sivut, joiden Pajarisia ei ole sijoitettu puuhun</h2>
 <p>Hakemiston mukaan näillä sivuilla on Pajarinen, useimmiten vaimona, leskenä tai äitinä toisen suvun kohdalla. Osa on luultavasti jo puussa.</p>
@@ -82,438 +103,438 @@
 <dialog id="dlg"></dialog>
 
 <!-- The data. One person per line, two spaces deeper than the parent.
-     [m|f|u][~ = guessed link to the parent]name #id | life | spouses; ... | note | sources book(last 6 digits):page
+     [m|f|u][~ = guessed link to the parent]name #id | life | spouses; ... | note | sources book(last 6 digits):page@lines of the page's text (ocr-pass-1.json, from 1) that tell of the person
      [[id]] in a note links to another person. -->
 <script type="text/plain" id="data">
 u ? Pajarinen #root | ennen vuotta 1750 | | Yhteinen esi-isä on tuntematon, eikä kirjoista selviä, ovatko kaikki haarat samaa sukua. |
-  m Jakov Pajarinen #jakov0 | k. ennen 1828 · Polvijärvi | Nastasja Kiiskinen, n. 1756 | Leski Nastasja oli 72-vuotias vuonna 1828. Ikä ei sovi nuorimpien lasten äidille, joten hän voi olla toinen vaimo tai ikä on väärin. | 418760:75
-    m Jakov Jakovlev #jakov1 | n. 1806 – 1876/83 · Polvijärvi | 1) Anastasia Timofejeva Kontkanen, k. 1846; 2) Pelagia Ivanova Piiroinen, 1810 – 14.5.1883, vih. 15.9.1847 | Torppari. | 426219:201 452046:67 511658:133 428816:138 454002:310
-      m Semen #semen27 | n. 1827/34 – 1892 · Liperi 9 | 1) Ekaterina Dimitrieva; 2) Maria Kaupinen, lut., 1834 | Isän luona rippikirjoissa n. 1834 syntyneenä. Pääkirjan Semen Jakovlev (s. 1827, k. 1892, "vaivainen kädestä") on todennäköisesti hän: papin reunahuomautus on "sisar Anna, veli Petr". Eri mies kuin [[semen30]]. | 426219:201 454002:308
-        m Ivan | k. alaikäisenä | | | 454002:308
-        f Anna | k. alaikäisenä | | | 454002:308
-        m Petr | k. 1.3.1869 | | | 454002:308
-      f Anna | 2.2.1837 | Matfei Petrov Kettunen, vih. 11.9.1860 | | 472385:421 516150:86
-      m Jakov (Jaakko) #jaakko | 1840 – 8.5.1884 · Sotkuma 44 | Anna Ivanova Tarnanen, 1.5.1851, vih. 24.1.1871 | Kotivävy Tarnasen talossa. Leski vihittiin 2.10.1894 Juho Räsäsen kanssa. | 454002:121 517270:94 484974:561 536563:97
-        f Maria | 2.4.1872 – 1893 | Petr Mihailov Kuikka, vih. 13.4.1892 | | 454002:121 454002:98 527196:63 537433:110
-        m Petr (Pekka) #pekka | 15.11.1874 · Sotkuma 44 | 1) Irina (Elisabet) Matvejeva Piiroinen, 24.5.1876 – 20.12.1898, vih. 31.3.1896; 2) Henriikka Matintytär Saukkonen, lut., 1869, vih. 18.7.1899 | Siirtyi luterilaiseksi Pietarissa. | 484476:507 456595:160 529901:93 533727:86 537433:140 536563:151 536563:324
-          f Anna | 31.7.1897 | | | 487788:448
-          m Petr | 25.10. – 24.12.1898 | | | 487788:511 487788:806
-          f Ksenia | 29.3.1900 | | | 491460:27
-          m Emilian | 1.9.1901 | | | 491460:114
-          m Petr | 12.11.1903 | | | 491460:197
-          m Ioann | 1.12.1905 | | | 491460:296
-        m Ivan (Iivo) #iivo | 24.2.1877 · Taipale 11 | Anna Semenova Pajarinen, 1881, vih. 12.5.1902 | Vaimo on toisesta Pajaristen haarasta: [[anna81]]. | 484834:137 533727:188 536563:497
-          f Ksenia | 20.7.1903 – 23.11.1904 | | | 491460:182
-          m Nikolai | 1904 – 1904 | | | 456595:160
-          m Ioann | 22.3.1906 – 17.7.1907 | | | 491460:314
-          m Emilian | 1.1.1908 | | | 491460:396
-          m Vianor | 1909 – 3.3.1909 | | | 456595:160
-          f Anna | 1910 | | | 491658:24
+  m Jakov Pajarinen #jakov0 | k. ennen 1828 · Polvijärvi | Nastasja Kiiskinen, n. 1756 | Leski Nastasja oli 72-vuotias vuonna 1828. Ikä ei sovi nuorimpien lasten äidille, joten hän voi olla toinen vaimo tai ikä on väärin. | 418760:75@27
+    m Jakov Jakovlev #jakov1 | n. 1806 – 1876/83 · Polvijärvi | 1) Anastasia Timofejeva Kontkanen, k. 1846; 2) Pelagia Ivanova Piiroinen, 1810 – 14.5.1883, vih. 15.9.1847 | Torppari. | 426219:201@46-47 452046:67@36 511658:133@36-38 428816:138@42 454002:310@8
+      m Semen #semen27 | n. 1827/34 – 1892 · Liperi 9 | 1) Ekaterina Dimitrieva; 2) Maria Kaupinen, lut., 1834 | Isän luona rippikirjoissa n. 1834 syntyneenä. Pääkirjan Semen Jakovlev (s. 1827, k. 1892, "vaivainen kädestä") on todennäköisesti hän: papin reunahuomautus on "sisar Anna, veli Petr". Eri mies kuin [[semen30]]. | 426219:201@48-49 454002:308@19-22
+        m Ivan | k. alaikäisenä | | | 454002:308@23
+        f Anna | k. alaikäisenä | | | 454002:308@25
+        m Petr | k. 1.3.1869 | | | 454002:308@26-27
+      f Anna | 2.2.1837 | Matfei Petrov Kettunen, vih. 11.9.1860 | | 472385:421@25 516150:86@25-29
+      m Jakov (Jaakko) #jaakko | 1840 – 8.5.1884 · Sotkuma 44 | Anna Ivanova Tarnanen, 1.5.1851, vih. 24.1.1871 | Kotivävy Tarnasen talossa. Leski vihittiin 2.10.1894 Juho Räsäsen kanssa. | 454002:121@23-24 517270:94@4-6 484974:561@22 536563:97@37-38
+        f Maria | 2.4.1872 – 1893 | Petr Mihailov Kuikka, vih. 13.4.1892 | | 454002:121@26 454002:98@33 527196:63@29-35 537433:110@14-17
+        m Petr (Pekka) #pekka | 15.11.1874 · Sotkuma 44 | 1) Irina (Elisabet) Matvejeva Piiroinen, 24.5.1876 – 20.12.1898, vih. 31.3.1896; 2) Henriikka Matintytär Saukkonen, lut., 1869, vih. 18.7.1899 | Siirtyi luterilaiseksi Pietarissa. | 484476:507@10-12 456595:160@8-10 529901:93@28-34 533727:86@26-31 537433:140@8 536563:151@9 536563:324@28-30
+          f Anna | 31.7.1897 | | | 487788:448@16-17
+          m Petr | 25.10. – 24.12.1898 | | | 487788:511@9 487788:806@19
+          f Ksenia | 29.3.1900 | | | 491460:27@8-9
+          m Emilian | 1.9.1901 | | | 491460:114@14-15
+          m Petr | 12.11.1903 | | | 491460:197@7
+          m Ioann | 1.12.1905 | | | 491460:296@16-17
+        m Ivan (Iivo) #iivo | 24.2.1877 · Taipale 11 | Anna Semenova Pajarinen, 1881, vih. 12.5.1902 | Vaimo on toisesta Pajaristen haarasta: [[anna81]]. | 484834:137@20-21 533727:188@26-31 536563:497@22
+          f Ksenia | 20.7.1903 – 23.11.1904 | | | 491460:182@5-6
+          m Nikolai | 1904 – 1904 | | | 456595:160@24-25
+          m Ioann | 22.3.1906 – 17.7.1907 | | | 491460:314@7-8
+          m Emilian | 1.1.1908 | | | 491460:396@19-20
+          m Vianor | 1909 – 3.3.1909 | | | 456595:160@27
+          f Anna | 1910 | | | 491658:24@21-22
           f~ Lidia | n. 1913 | | Rippikirjojen perusteella. | 450036:322
-        f Ekaterina (Kaisa) | 5.11.1879 | Heikki Heikinpoika Sorsa, vih. 20.9.1898 | | 533727:63 536563:295 536563:296
-        m Kosma (Kusti) | 31.12.1881 | ? | Siirtyi luterilaiseksi 1.6.1906. | 484974:277 456595:160
-        f Elisaveta (Elli) | 18.4.1884 – 30.12.1968 | Ioann Ioannov Kontkanen, vih. 30.6.1902 | | 484974:494 533727:198 536563:512 536563:513
-      f Maria | n. 1843 – ennen 1878 | Petr Semenov Jolkkonen, vih. 28.9.1866 | Taipale 32. | 516808:76 454002:222
-      f Anna | n. 1847/50 – 1906 jälkeen | Samuil Mertanen, lut., vih. 6.6.1883 | Vuoden 1861 ja 1864 rippikirjoissa 14 ja 17 v. | 525518:84 454002:300 457121:182
-      m Mihail | n. 1847 – ? | | Mainittu kerran, 1-vuotiaana. | 427031:65
-      m Petr | n. 1849 · Sysmä | 1) Beata Loviisa Huttunen, lut., 1850 – 1907, vih. 1.7.1873; 2) Anna Mikontytär Vänskä, lut., 1876 | | 521299:45 454002:306 457121:187 460693:183 537433:559
-        m Aleksei | 7.1.1876 | | Kuuromykkä. | 457121:187
-        f Sofia | k. lapsena | | | 454002:306
-        m Antoni | 21.11.1912 | | Toisesta avioliitosta. | 457121:187 460693:183
-    f Marfa | n. 1807 | Jelisei Vasiljev, vih. 19.5.1835 | | 418760:75 507524:42
-    f Anna | n. 1813 | Ivan Ivanov, vih. 15.9.1829 | | 418760:75 506839:83
+        f Ekaterina (Kaisa) | 5.11.1879 | Heikki Heikinpoika Sorsa, vih. 20.9.1898 | | 533727:63@28-32 536563:295@27 536563:296@18
+        m Kosma (Kusti) | 31.12.1881 | ? | Siirtyi luterilaiseksi 1.6.1906. | 484974:277@23-24 456595:160@31
+        f Elisaveta (Elli) | 18.4.1884 – 30.12.1968 | Ioann Ioannov Kontkanen, vih. 30.6.1902 | | 484974:494@11-13 533727:198@28-32 536563:512@17-18 536563:513@11-15
+      f Maria | n. 1843 – ennen 1878 | Petr Semenov Jolkkonen, vih. 28.9.1866 | Taipale 32. | 516808:76@33-35 454002:222@7-9
+      f Anna | n. 1847/50 – 1906 jälkeen | Samuil Mertanen, lut., vih. 6.6.1883 | Vuoden 1861 ja 1864 rippikirjoissa 14 ja 17 v. | 525518:84@35-39 454002:300@11 457121:182@16
+      m Mihail | n. 1847 – ? | | Mainittu kerran, 1-vuotiaana. | 427031:65@89
+      m Petr | n. 1849 · Sysmä | 1) Beata Loviisa Huttunen, lut., 1850 – 1907, vih. 1.7.1873; 2) Anna Mikontytär Vänskä, lut., 1876 | | 521299:45@28 454002:306@28-30 457121:187@12 460693:183@7 537433:559@4-6
+        m Aleksei | 7.1.1876 | | Kuuromykkä. | 457121:187@16
+        f Sofia | k. lapsena | | | 454002:306@32
+        m Antoni | 21.11.1912 | | Toisesta avioliitosta. | 457121:187@17 460693:183@11
+    f Marfa | n. 1807 | Jelisei Vasiljev, vih. 19.5.1835 | | 418760:75@29-30 507524:42@3-4
+    f Anna | n. 1813 | Ivan Ivanov, vih. 15.9.1829 | | 418760:75@38-39 506839:83@29-31
   m Jakov Pajarinen ? #jakov2 | mainittu 1813–1823 · Sotkuma | ? | Lapset tunnetaan vihkitutkinnoista. Voi olla sama mies kuin [[jakov0]], mutta Jakoveja oli samaan aikaan useita. |
-    m Ivan Jakovlev #ivanj | k. ennen 1833 · Sotkuma | 1) ?; 2) Marina (Maria) Karpova Hartikainen, vih. 29.5.1816 | Vihittäessä leski. | 506534:24 423532:136 426219:308
-      f Pelagia | 1813/18 | Juhana Davidinpoika Hiltunen, lut., vih. 10.2.1832 | | 507524:5 454002:306
-      f~ Anna | n. 1814 | Jegor Ivanov Kirkinen, vih. 22.9.1834 | Isä oli Ivan; ikä sopii tähän perheeseen. | 507524:31 423532:136
-      f Evdokia #oudi | n. 1816/24 | Ei avioliittoa | | 423532:136 423532:393
-        m Andrei Evdokijin (Oudinpoika) | n. 1842 – 1907? · Sotkuma 101 | Helena Halonen, lut., 1848, vih. 28.1.1873 | Avioton poika. | 454002:299 521299:23 456595:185
-          m Simo | 28.12.1872 – 1882? | | | 454002:299
-          m Petr | 5.11.1876 | | | 454002:299 501338:158
-          m Andrei | 1882 – 22.6.1883 | | | 454002:299
-          m Vasili | 2.9.1884 | Iida Hopponen (?), vih. 26.4.1911 | | 454002:299 460693:178
-            f Anna | 14.10.1912 | | | 460693:178
-            f Lydia | 19.4.1914 | | | 460693:178
-            f Aino | 1.1.1918 | | | 460693:178
-            m Väinö | 1919/20 | | | 460693:178
-          f Anna | 10.2.1888 | | | 454002:299 460693:177
-          f Ioanna | 15.4.1891 | | | 454002:299
-      m Petr | n. 1820 | ? | | 423532:136 423532:393
-      m~ Feodor #feod79 | n. 1823 – 1879 · Sotkuma 8 | ~ Evdokia Jegorova Piirainen, vih. 6.2.1861; ~ Evdokia Semenova Pajarinen, n. 1830/37, vih. 11.5.1869 | Vihkitutkinnoissa on vain "Feodor Ivanov", joten 1861 vihitty voi olla eri mies. Evdokia on toisesta haarasta: [[evd30]]. | 516150:108 517270:34 454002:312
-        m Semen | 1870 – 1895 Pietari | Maria Piironen, 1870, vih. 1895 | | 454002:312 457121:189
-        f Maria | 14.1.1876 | | Muutti Joensuuhun. | 454002:312
-        m Feodor | k. 1879 | | | 454002:312
-      m~ Vasili | n. 1820/25 – 19.3.1888 · Taipale 91 | 1) Anna Ivanova Karpova, vih. 24.4.1855; 2) Marfa Ivanova Naumanen, 1822 – 1901?, vih. 20.10.1857 | | 515485:119 516150:33 454002:301 457121:183
-        m Petr | 24.11.1864 | ? | Asui Viipurin läänissä. | 454002:301 501338:97
-    f Pelagia | n. 1793 | Feodor Jegorov Mustonen/Mutanen, vih. 6.11.1813 | Kuorevaara? | 506534:8 452046:71
-    f Anna | ? | Feodor Kuzmin Mutanen, vih. 14.11.1815 | | 506534:17
-    f Maria | ? | Petr Petrov, vih. 15.7.1823 | | 506534:118
-  m David Pajarinen ? #david | 1700-luku | ? | Tunnetaan vain Foman isännimestä "Foma Davidov". | 506839:103
-    m Foma Davidov #foma | mainittu 1816–1830 · Sotkuma | ? | | 506534:29 506839:103
-      m~ Ivan Fomin | n. 1791 | ? | Leski 1860-luvulla. | 423532:393 432855:293
-      f Marfa | ? | Ivan Vasiljev Petrov, vih. 4.8.1816 | | 506534:29
-      f Avdotja (Evdokia) | ? | Vasili Osipov, vih. 6.10.1818 | | 506534:50
-      m Semen Fomin #semf | n. 1803 – 6.2.1890 · Sotkuma 55 | Maria Ivanova Makofejeff, k. 1879, vih. 18.5.1830 | | 454002:126 452046:50 423532:383
-        m Ivan #ivan31 | 8.11.1831 – 1908? · Sotkuma 55 | Maria Feodorova Piironen, 1833 – 15.10.1889, vih. 3.5.1861 | | 454002:126 456595:164 516150:111
-          f Ekaterina | n. 1859 | Ivan Feodorov Piironen | | 454002:126
-          m Vasili | 1861 – k. lapsena | | | 454002:126
-          m Semen | 6.12.1862 | ? | | 454002:126 501338:95
-          m Petr | 1.10.1864 | ? | Kauppapalvelija, Joensuu. | 454002:126 501338:83
-          f Maria | 21.7.1867 | ? | | 454002:126
-          f Irina | 25.11.1869 | Mihail Koistinen, lut., vih. 28.4.1896 | | 454002:126 529901:98 456595:184
-          f Anna | 15.1.1871 | ? | | 454002:126 460693:177
-          m Feodor | 15.10.1874 | ? | Muutti Joensuuhun 1894. | 454002:126
-        m Petr | n. 1834 – 31.5.1891 | ? | | 454002:126
-        m Mihail | n. 1837 – 16.12.1884 | Evdokia Feodorova Ratilainen, n. 1842 – 6.6.1887, vih. 30.10.1866 | | 454002:126 454002:305 516808:80
-          m Semen | 29.7.1871 | ? | | 454002:126 454002:305
-        m Semen | n. 1839 | ? | | 454002:126 456595:164
-        f Evdokia | n. 1841 – 1912? | | | 454002:126 456595:164
-        f Maria | n. 1847 | Petr Ivanov Ratilainen, vih. 1.6.1869 | | 454002:126 517270:36 456595:163
-        m Feodot / Feodor (Heikki) | n. 1849 · Joensuu | ? | Joensuun kauppiaissa "Feodor Simonp. Pajarinen 1849". Voi olla sama kuin perukirjojen kauppias Heikki Pajarinen. | 454002:126 454002:15 537433:180 537433:575
-        f Anna | n. 1854 – 7.3.1894 | Mihail Ivanov Lazarev, vih. 20.10.1889 | Taipale 1. | 454002:126 454002:189 525996:53
-        f Ekaterina | 20.7.1858 | | | 454002:126 456595:164
-      f Pelagia | n. 1807 | Jegor Ivanov Piirainen, vih. 18.5.1824 | | 506839:8 452046:46
-      f Maria | ? | Petr Piirainen, vih. 20.7.1824 | | 506839:11
-      f Maria | ? | Jegor Vasiljev, vih. 17.8.1830 | | 506839:103 452046:46
-      m Petr Fomin | ? | Evdokia Semenova Gavrilova, vih. 14.7.1835 | | 507524:43
-  m Feodot (Hovatta) Pajarinen #feodot | n. 1786 – 1846 · Sotkuma 56 | Irina Rigonen, Petr Mutasen leski, vih. 12.11.1811 | Vanhemmat: ? | 506242:25 418760:31 426219:310 452046:50 536964:209
-    m Petr Feodotov #petrf | 1811/15 – 20.12.1884 · Sotkuma 56 | Evdokia Semenova Hirvonen, k. ennen 1857 | | 454002:127 452046:50 423532:383
-      f Anna | n. 1835/37 – 1909 | Petr Ivanov Hirvonen, vih. 22.5.1855 | Sotkuma 129. | 515485:125 454002:164 456595:196
-      f Maria | n. 1839 – 1920 | Aleksei Ivanov Ratilainen, vih. 27.9.1859 | Sotkuma 108. | 516150:61 454002:154 456595:187
-      f Irina | n. 1841 – ? | Petr Vasiljev Tuononen, vih. 4.6.1861 | | 516150:113 454002:153 454002:100
-      m Feodot (Hovatta) #hovatta | 2.10.1843 · Sotkuma 115 | Marfa Ivanova Jolkkonen, 1851?, vih. 1865 | Eri mies kuin samanniminen [[feodot40]]. | 454002:157 456595:189
-        f Maria | 17.12.1865 | Simo Ivananpoika Mutanen | | 454002:157
-        f Aleksandra | 12.10.1872 | Juho Heikki Karttunen, lut., vih. 4.10.1896 | | 454002:157 529901:122
-        m Ivan | 24.6.1875 | Elisaveta Grigorjeva Hovatoff, vih. 30.6.1897 | | 454002:157 533727:6 536563:236
-          f Anisia | 1901 | | | 491460:67
-          f Nina | 1905 | | | 491460:299
-        f Anna | n. 1878 – k. lapsena | | Kaksonen. | 454002:157
-        f Evdokia | n. 1878 – k. lapsena | | Kaksonen. | 454002:157
-        m Petr | k. lapsena | | | 454002:157
-        f Ekaterina | k. lapsena | | | 454002:157
-        f Anna | 11.9.1881 | Robert Antinpoika Reijonen, lut., 1882, vih. 1906 | | 454002:157 457121:182 460693:178
-        m Semen | 20.2.1884 | Hilma Maria Andreintytär ? | | 454002:157 491658:4
-          m Andrei | 1910 | | | 491658:4
-      f Evdokia | n. 1845 | Jegor Stefanov Hovatoff, vih. 29.9.1868 | Sotkuma 75; ei lapsia. | 517270:19 454002:139 456595:175
-      m Petr #petr47 | 1847 · Sotkuma 56 | Evdokia (Oudi) Ivanova Tarnanen, 1849/52 – 1920?, vih. 7.9.1869 | | 454002:127 457534:185 517270:44
-        f Maria | 2.1.1873 | Petr Feodorov Mutanen, vih. 15.5.1889 | | 454002:127 525996:12 456595:169
-        m Petr | 1.9.1875 | Hanna-Vappu Paavontytär Sinkkonen, lut., vih. 27.10.1896 | | 454002:127 529901:126 536563:191
-          m Aleksandr | 1910 | | | 491658:8
-          f Maria | 1911 | | | 491658:74
-        m Ivan | 12.11.1877 | Ekaterina Ivanova Mutanen, 1883, vih. 25.9.1900 | | 457534:185 533727:131 536563:395 536563:396 536563:397 536563:398
-          f Helena | 21.1.1902 – 1922? | ? Tanskanen, lut. | | 457534:185 491460:140
-          m Johannes | n. 1905 | | | 457534:185
-          m Emilian | 1908 | | | 457534:185
-          m Vianor | 1910 | | | 457534:185 491658:15
-          m Iiro (?) | 1913 | | Nimi luettu epävarmasti. | 457534:185
-          f Maila | 1921 | | | 457534:185
-        m Semen | 19.1.1881 | ? | | 454002:127
-        m Salomon | 18.10.1883 | ? | | 454002:127
-        f Anna | 11.5.1886 | ? | | 454002:127 456595:191
-        m Vasili | 1.2.1888 | Anna Ivanova Kontkanen, vih. 12.1.1919 | | 454002:127 535933:105 536563:611
-        f Evdokia | 31.12.1889 – 31.12.1889 | | Kaksonen. | 454002:127
-        m Feodor | 31.12.1889 – 1.1.1890 | | Kaksonen. | 454002:127
-        m Andrei | 16.9.1892 | ? | | 454002:127 487788:196
-      f~ Maria | ? | Antti Puuhkalainen, vih. 7.9.1869 | Isä oli Petr Pajarinen. Vihitty samana päivänä kuin Petr. | 517270:44
-      m Ivan #ivan49 | 1849 – 1.1.1903 · Sotkuma 150, 64 | Anna Maksimova Kuronen, 20.2.1869, vih. 1889 | | 454002:127 454002:303 454002:172 523602:186 456595:170 537433:489
-        m Petr | 8.5.1890 | ? | | 454002:303
-        m Semen | 11.9.1891 | ? | | 454002:303
-        f Lidia | 16.1.1894 – 1909? | | | 487788:293 491460:679
-        f Ksenia | 1896 | | | 487788:405
-        f Anna | 1898 | | | 447293:28
-        f Vera | 1900 | | | 491460:50 460693:178
-      m Semen | 1853 · Sotkuma 105 | Eva Stina Andreintytär Reijonen, lut., 1869, vih. 16.8.1891 | | 454002:127 454002:153 527196:27 456595:186
-        f Lidia | 24.?.1892 | ? | | 454002:153 456595:66
-        m Semen | 22.9.1895 | | | 454002:153
-        f Anna | n. 1897 | | | 447293:28
-        f Maria | 1901 | | | 491460:69
-        m Petr | n. 1904 | | | 450036:322
-    f Anna | n. 1811/15 | Vasili Petrov Hartikainen, vih. 30.11.1838 | | 507524:79 452046:52
-    f Marfa | n. 1816 – 4.8.1881 | Petr Danilov Pajarinen, vih. 20.9.1842 | Puoliso on toisesta haarasta: [[petrd]]. | 511658:49 454002:311
-    f Paraskeva | n. 1820 – ? | Ivan Vasiljev Tuononen, vih. 30.9.1851 | | 515485:55 452046:50
-    f Maria | n. 1824 | Ei avioliittoa 1861 mennessä | | 452046:50 428816:124
-    f Pelagia | n. 1826 – 25.1.1906 | Petr Iljin Piirainen, vih. 25.4.1847 | | 515485:8 452046:47 456595:51 491460:619
-  m Danila Pajarinen #danila | n. 1770 · Sotkuma | ? | Leski 1830-luvulla. | 506242:14 423532:284 426219:74
-    f Anna | n. 1789 | 1) Ivan Tarasov Kontkanen, vih. 6.6.1810, k. 1846; ~ 2) Stefan Pangelainen, vih. 7.7.1846 | | 506242:14 418760:32 511658:107 536964:201
-    m Andrei Danilov | k. ennen 1844 | Marina Jevsejeva Parviainen, n. 1797, vih. 21.5.1816 | | 506534:22 452046:50 427031:125
-      m Daniil Andrejev #daniila | n. 1818 – 1889 · Sotkuma 78 | 1) Marfa Grigorjeva Minalainen, k. 1853, vih. 4.7.1837; 2) Anna Semenova Papunen, 1828, vih. 25.9.1855 | | 507524:62 515485:131 454002:142
-        m Ivan #ivand | 1840 – 1912? · Sotkuma 78 | Maria Jeremejeva Piironen, 1849, vih. 20.5.1874 | | 454002:142 456595:176 521299:113
-          m Ivan | 15.7.1875 · Sotkuma 60 | Nadežda Grigorjeva Ratilainen, vih. 18.5.1897 | | 454002:142 529901:153 471217:15 460693:179
-            f Ksenia | 16.1.1898 | | | 487788:469 460693:179
-            m Emilian | 1899/1900 | | | 491460:12 460693:179
-            m Aleksandr | 1.7.1903 | | | 460693:179
-            f Sira | 8.1.1906 | | | 460693:179
-            f Sofia | 1908 | | | 491460:402 460693:179
-            m Igor | 1912 | | | 491658:117 460693:179
-            m Väinö | 1916 | | | 460693:179
-          f Irina (Iida) | 4.10.1877 | Petr Stefanov Ratilainen, vih. 30.6.1899 | | 454002:142 533727:83 536563:322 456595:148
-          m Semen | 4.5.1879 | Elisaveta Petrova Jyrkinen, vih. 1.10.1901 | | 454002:142 533727:170 536563:464 536563:465
-            m Semen | 1903 | | | 491460:189
-            f Vera | 1908 | | | 491460:422
-          f Maria | 16.5.1881 – 1912? | ? | | 454002:142 456595:227
-          m Samuil | 17.9.1885 | ? | | 454002:142
-        m Petr #petr41 | 1.11.1841 – 30.10.1898 · Sotkuma 46 | Anna Ivanova Ratilainen, n. 1851, vih. 26.9.1873 | | 454002:142 456595:162 521299:65
-          f Maria | 15.11.1874 | ? | | 454002:142 460693:182
-          f Aleksandra | 16.8.1878 | ? | | 454002:142
-          f Anna | 1881 – 6.4.1882 | | | 454002:142
-          m Petr | 27.?.1883 – 1920? · Sotkuma 77 | Anna Juhontytär Hyvärinen, lut., 1884, vih. 7.1.1910 | | 454002:142 484974:394 457121:186 460693:182
-            m Iiro (Stiro?) | 1911 | | Nimi luettu epävarmasti. | 460693:182
-            m Johannes | 1915 | | | 460693:182
-          f Anna | 21.7.1886 | Aaron Juhonpoika Eronen, lut., 1884, vih. 1907 | | 454002:142 457121:182
-          m Semen | 4.11.1889 | ? | | 487788:4 454002:142
-          f Irina | 25.3.1893 | ? | | 487788:250 454002:142
-        f Anna | 10.10.1844 | Feodor Semenov Ratilainen | Sotkuma 120. Leski 1894. | 454002:142 454002:159 456595:192
-      m Ivan Andrejev | n. 1825 | Maria ? (Naumanen), k. ennen 1859 | Leski, jolla oli tytär. Kaksi Ivan Andrejevia oli vihitty Maria Naumasen kanssa; vertaa [[ivanak]]. | 452046:50 423532:385
-        f Maria | n. 1850 | ? | | 423532:385
-      m Feodor | k. 1843 | | | 475873:197
-    f Marfa | ? | Jakov Jakovlev, vih. 11.2.1823 | | 506534:112
-    m Vasili Danilov #vasd | n. 1805 | Maria Grigorjeva Kontkanen, 1806, vih. 13.11.1825 | | 506839:28 452046:50 428816:126
-      m Ivan | n. 1827 – ennen 1859 | ? | | 452046:50 423532:284
-      m Jegor (Georgi) Vasiljev #jegor | n. 1828 · Kunnasniemi | Maria Petrova Ratilainen, 1829, vih. 1.10.1851 | Lapset muuttivat Utraan. | 515485:59 454002:301 452046:50 423532:385
-        f Maria | n. 1852 | Petr Petrov Sivonen, lut., vih. 30.8.1889 | | 454002:301 525996:34
-        m Ivan / Semen | n. 1851 – ? | | Nimi vaihtelee luetteloissa. | 452046:50 428816:126
-        f Anna | n. 1856 – ? | | | 428816:126
-        m Feodor (Heikki) | 1856 · Sotkuma, Lehmo | Maria Jegorova Dimitrieva, 1860, vih. 5.6.1878 | | 454002:311 525073:10
-          m Petr | 1880 – 20.6.1881 | | | 454002:311
-          f Elisaveta | 27.1.1883 | ? | | 454002:311 484974:385
-          f Maria | 5.10.1886 | ? | | 454002:311
-          f Zinaida | 5.9.1889 | ? | | 454002:311
-          m Nikolai | 4.6.1892 | ? | | 454002:311
-        m Petr | 15.6.1860 · Utra | Vilhelmina Juhanantytär Härkönen, lut., vih. 17.5.1882 | | 454002:306 525518:33 501338:93
-          f Antonina | 16.4.1887 | ? | | 454002:306
-          m Nikolai | 24.3.1889 | ? | | 454002:306
-          f Ksenia | 10.1.1891 | ? | | 454002:306
-          m Petr | 20.2.1893 | ? | | 454002:306
-        f Maria | 12.4.1863 · Utra | ? | | 454002:304
-        m Vasili | 10.6.1866 · Utra | ? | | 454002:301 501338:99
-        m Konstantin | 17.9.1875 · Kunnasniemi | ? | | 454002:301 501338:155
-      f Marfa | n. 1829 – ennen 1859 | | | 452046:50
-      f Anna | n. 1831/37 | Petr (Pekka) Laukkonen, lut., vih. 8.9.1858 | | 516150:46 454002:299 452046:50
-      m Semen | n. 1836 – ennen 1859 | | | 452046:50
-      f Evdokia | n. 1839/40 | ? | | 452046:50 454002:302
-      f Ekaterina | n. 1847 | Petr Vasiljev Kondratjev, vih. 9.2.1872 | | 517270:123 452046:50 454002:366
-  m Semen Pajarinen ? #semv | 1700-luku | ? | Tunnetaan vain Vasilin isännimestä "Vasili Semenov". | 506534:90
-    m Vasili Semenov #vass | k. ennen 1828 · Sotkuma, Polvijärvi | Elena Piirainen, n. 1782 | Leski Elena mainitaan 1820–40-luvulla. | 506534:90 418760:34 423532:37 426219:199
-      f Maria | ? – 14.11.1872? | Petr Mutanen, vih. 1.7.1823 | Sotkuma 36. | 506534:117 454002:117
-      m Ivan Vasiljev #ivanv | n. 1800 – ? · Sotkuma 89 | Evdokia Jakovleva Kuikka, n. 1806 – 24.5.1885, vih. 30.9.1821 | | 506534:90 423532:37 423532:377 454002:151 452505:182
-        f Maria | n. 1824 – 29.1.1886? | Feodor Ivanov Jolkkonen, vih. 12.9.1843 | Sotkuma 4. | 511658:66 454002:151 454002:94
-        f Marfa | n. 1833/37 | Ivan Andrejev Naumanen, vih. 24.6.1855 | Sysmä 54. | 515485:126 454002:151 454002:182
-        m Semen #semi | 6.5.1842 – 1914? · Sotkuma 89 | Anna Ivanova Piironen, 1852?, vih. 29.9.1874 | | 454002:151 456595:182 523602:3
-          m Semen | 19.?.1875 | Elli (Eliina) Heikintytär Haaranen, lut., 1872, vih. 26.9.1894 | | 454002:151 529901:40 536563:92 536563:93
-            m Isaakii | 1900 | | | 491460:16
-            m Ivan | 1905 | | | 491460:273
-            m Vianor | 1908 | | | 491460:416
-            m Semen | 1911 (?) | | | 491658:49
-          f Anna #anna81 | 18.6.1881 | Ivan Jakovlev Pajarinen, vih. 12.5.1902 | Puoliso ja lapset: [[iivo]]. | 454002:151 456595:160 533727:188
-          m Aleksandr | 18.1.1883 | Selma Ivanova ? | | 454002:151 491658:56
-            m Ivan | 1911 | | | 491658:56
-            m Lavrenti | 1912 | | | 491658:130
-          f Olga | 29.1.1885 | ? | | 454002:151 456595:186
-          m Petr | 13.1.1887 – 2.4.1889 | | | 454002:151
-          f Lydia | 26.8.1888 | ? | | 454002:151
-          f Maria | 13.3.1890 | Paavo Henrik Juhonpoika Mertanen, lut., 1889, vih. 1910 | | 454002:151 487788:20 457121:185 460693:182
-          f ? (–ia) | 15.5.1892 | | Nimi on sivun reunassa epäselvä. | 454002:151
-        f Anna | n. 1847 – 1899? | Semen Semenov Lazarev, vih. 30.10.1866 | Taipale 36. | 516808:81 454002:151 454002:232 456595:98
-      m Vasili Vasiljev #vasv | n. 1815/20 – ? · Polvijärvi | Maria Stefanova Pangelainen, k. 13.12.1893, vih. 30.6.1840 | | 511658:8 426219:199 428816:131 423532:392 454002:301
-        f Maria | n. 1842 – ? | | | 426219:199
-        m Ivan | n. 1845/51 · Patsola | 1) Anna Petrova Mihailova, k. 1876, vih. 26.7.1870; 2) Anna Ivanova Ratilainen, 1854? – 17.12.1885, vih. 12.9.1876; 3) Maria Ivanova Radikainen (?), lut., 1860, vih. 9.11.1886 | | 517270:77 523602:119 454002:303 536964:510
-          f Maria | k. lapsena | | Ensimmäisestä avioliitosta. | 454002:303
-          f Maria | 26.8.1877 | Olli Juhonpoika Tuovinen, lut., 1866, vih. 10.1.1894 | | 454002:303 529901:10
-        m Semen #semvas | n. 1848 · Patsonvaara | Anna Feodorova Hartikainen, 1855, vih. 28.5.1878 | | 454002:308 525073:8
-          f Olga | 2.12.1879 | ? | | 454002:308
-          m Ivan | 16.3.1882 | ? | | 454002:308
-          f Anna | 17.9.1884 | ? | | 454002:308
-          f Elisaveta | 16.5.1887 | ? | | 454002:308
-          m Semen | 18.8.1893 | ? | | 454002:308
-        f~ Anna | n. 1856/60 · Polvijärvi 5 | Ei avioliittoa | | 454002:299 457121:182 460693:177
-          m Ivan | 13.2.1881 | ? | Avioton poika. | 454002:299 457121:182
-      m Semen | n. 1819 – ? | | Mainittu 14-vuotiaana. | 423532:37
-  m Maksim Pajarinen #maksim | k. ennen 1844 · Sotkuma, Polvijärvi | Maria ?, n. 1772 | | 506534:70 426219:363
-    m Semen Maksimov #semm | n. 1800 – ennen 1859 | Marfa Jurjeva Hirvonen, k. ennen 1854, vih. 20.5.1820 | | 506534:70 427031:252 452046:50
-      m Ivan Semenov | n. 1822 – 1859 | Anna Titova Jolkkonen, vih. 3.10.1848 | | 515485:21 427031:252 452046:50
-        f Maria | n. 1849 | ? | | 427031:252
-        m Ivan | n. 1851 – ? | | | 427031:252
-      f Maria | n. 1824 | Jegor Matfejev Dimitriev, vih. 13.11.1859 | | 516150:69 452046:50
-      f Anna | n. 1826 – ? | ? | | 426219:363
-      f Evdokia #evd30 | n. 1830/37 – 5.10.1898 | 1) Semen Vasiljev Mutanen, vih. 18.1.1863; 2) Feodor Ivanov Pajarinen, k. 1879, vih. 11.5.1869 | Toisen avioliiton lapset: [[feod79]]. | 516808:19 517270:34 452046:50 457121:190
-      f Marfa #marfa35 | n. 1835 · Sotkuma 18 | Ei avioliittoa | | 452046:50 454002:304 457121:186
-        m Semen Marfin (Martanpoika) | 20.4.1865 | Aleksandra Ivanova Hirvonen, 1876, vih. 5.10.1897 | Avioton poika. | 454002:304 454002:592 533727:24 457121:186 460693:184
-          m Andrei | 17.7.1901 | | | 491460:92 457121:186
-          m Ivan | 1902 – 6.3.1904 | | | 457121:186
-          m Aleksandr | 1903/08 | | | 491460:430 460693:184
-          f Anna | 1912 | | | 491658:127 460693:184
-          m Vianor | 1916 – 1917 | | | 460693:184
-    f Anna | ? – 1846? | Semen Ivanov Papunen, 1806 – 1886, vih. 10.2.1824 | Sotkuma 77. | 506839:7 454002:141
-  m Moisei Pajarinen #moisei | k. ennen 1844 · Polvijärvi | Matrena Jefimova, n. 1770 | | 426219:201 423532:287
-    m Ivan Moisejev #ivanm | n. 1793 – n. 1855 | Anna Kontkanen, n. 1793 | | 426219:201 427031:120 427031:364
-      f Maria #mariam | n. 1814/34 | ~ Pavel Hyvärinen, lut., vih. 31.8.1870 | | 426219:315 517270:80 454002:304 457121:185
-      m~ Feodor Ivanov | n. 1819 – 1.3.1887 · Sotkuma | Maria Petrova Mihailova (Jefimova), 1822 – 11.7.1890, vih. 10.6.1845 | Luetteloissa Ivan Moisejevin perheen vieressä. | 511658:95 427031:120 454002:312
-        m Ivan | n. 1845 – ? | | | 428816:119
-        m Petr | n. 1849 – n. 1853 | | | 427031:179
-        f Evdokia | n. 1852 | Semen Kaasinen, vih. 2.6.1875 | | 523602:36 428816:119 454002:302
-        f Maria | 1865 – k. lapsena | | | 454002:312
-      m Ivan Ivanov #ivan35 | n. 1831/35 – 1898? · Sotkuma 59 | Maria Feodorova Jolkkonen, 1844, vih. 9.9.1862 | | 516808:11 428816:119 454002:303 457121:184
-        m Ivan | 20.7.1865 · Sotkuma | Eva Riitta Matintytär Härkönen, lut., 1865, vih. 9.1.1894 | | 454002:303 529901:5 536563:56 536563:59 460693:180
-          f Maria | 1890 | ? | Syntynyt ennen vihkimistä. | 454002:303 460693:180
-          m Semen | 5.7.1893 – 1916? | | Syntynyt ennen vihkimistä. | 454002:303 460693:180
-          m Evarest | 18.4.1897 | | | 460693:180
-          f Anna | 19.4.1903 | | | 460693:180
-          m Salomon | 1906 | | | 491460:321 460693:180
-        m Semen | 19.4.1868 · Sotkuma 15 | Anna Feodorova Jyrkinen, 1873, vih. 1.7.1896 | | 454002:303 454002:617 529901:105 457121:188 460693:183
-          f Ksenia | 1897 | | | 487788:441
-          m Semen | 1900 | | | 491460:26
-          f Anna | 30.4.1903 | | | 457121:188 460693:183
-          m Evarest | 1905 | | | 457121:188
-          m Ioann | 1907/08 | | | 491460:394 457121:188
-        f Anna | 15.3.1872 | Semen Ivanov Mutanen | | 454002:303 457121:184
-        f Aleksandra #aleks76 | 9.4.1876 | Konstantin Petrov Pajarinen, vih. 13.7.1903 | Puoliso ja lapset: [[konst]]. | 454002:303 457121:184 457121:185
-        m Petr | 1882 – 2.3.1883 | | | 454002:303
-  m Ivan Pajarinen #ivane | n. 1769 | Evdokia Puharinen (?) | Perhe vuoden 1810 luettelossa: pojat Ivan ja Jakov 3 v. | 418760:250
-    m~ Ivan #ivano | n. 1804/07 – n. 1856 | Anna Osipova Pavelainen, vih. 26.1.1821 | | 506534:82 426219:181 427031:544
-      m Ivan Ivanov | n. 1822 | Hristina Piiparinen, lut., vih. 24.10.1849 | Hakemistossa morsian on "Aleksei Pirasen tytär Hristina", pääkirjassa äiti on Ristiina Piiparinen. | 515485:39 427031:544 428816:125 454002:304
-        f Anna | n. 1850 | ? | | 428816:125
-        m Ivan | n. 1851 | ? | | 428816:125
-        f Maria | n. 1855 – 10.11.1889 | ? | | 454002:304 428816:125
-        f Evdokia | n. 1857 – 1861/62 | | | 428816:125 428816:210
-        m Petr | n. 1859 | | | 428816:210
-      f~ Maria | n. 1822/26 – 26.5.1889 | Matti Koistinen, lut., vih. 23.8.1842 | | 511658:47 454002:304 426219:181
-      m Jegor | n. 1832 | ? | | 427031:544 428816:125
-      m Feodor | n. 1835 | ? | | 427031:544 428816:210
-    m~ Jakov #sotilas | n. 1807 – ennen 1839 · sotilas | Evdokia Kondratjeva Papunen, vih. 29.10.1828 | Leski vihittiin 1.9.1840 Josif Asikaisen kanssa. | 506839:67 423532:313 426219:20 511658:10
-      m Semen #semen30 | n. 1830 – 1904 · Liperi 61 | Helena Mustonen, lut., 1837 | Tunnistettu iän ja luterilaisen vaimon perusteella (tytär Ekaterina jo 1860-luvun luettelossa). Eri mies kuin [[semen27]]. | 426219:61 423532:364 454002:308 457121:189
-        f Ekaterina | 1863 – k. lapsena | | | 454002:308 423532:364
-        m Petr | 1.1.1867 · Joensuu | Ekaterina Vasiljeva Tarnanen, 1870, vih. 8.11.1891 | | 454002:308 454002:555 527196:47 457121:186
-          m Matfei | 12.2.1892 | | | 454002:308 457121:186
-        m Semen | 1.1.1872 · Liperi | Tekla Matintytär Kaasinen, lut., 1871, vih. 3.11.1896 | | 454002:308 529901:128 536563:193 457121:188 460693:185
-          f Anna | 12.?.1897 | ? | | 460693:185
-          f Ksenia | 1899 | | | 460693:185
-          f Elisaveta | 28.5.1901 | | | 460693:185
-          f Marfa | 7.8.1903 | | | 460693:185
-          m Gavriil | 1905 – 6.10.1905 | | | 457121:188 460693:185
-          f Maria | 1906 | | | 460693:185
-          m Petr | 1909 | | | 460693:185
-          m Ioann | 7.5.1911 | | | 460693:185
-          m Ananias | 28.11.1915 | | | 460693:185
-        m Herman | 20.3.1874 · Joensuu | Hilda Maria Ollintytär Kinnunen, lut., 1874, vih. 10.9.1900 | | 454002:308 533727:128 536563:389 457121:189
-        m Ivan | 15.3.1881 | Sofia Juhanantytär Karvinen, lut., 1883, vih. 30.6.1902 | | 454002:308 533727:197 536563:510 536563:511 457121:189
-          f Sira | 1903 – 1.10.1904 | | | 491460:170 457121:189
-          m Petr | 23.6.1905 | | | 457121:189
-      f Evdokia | n. 1833 | Ei avioliittoa 1862 mennessä | | 426219:61 428816:108
-    f~ Evdokia Ivanova | n. 1818 | Petr Aleksejev Vänskä, lut., vih. 9.4.1841 | Asui [[ivano]]-perheen luona. | 511658:19 426219:181
-    f~ Maria Ivanova | n. 1819 | ? | Naimaton, asui sotilaan lesken vieressä. | 426219:102
-  m Feodor Pajarinen #feodn | n. 1768 – n. 1830 · Polvijärvi | Nastasja Hirvonen, n. 1775 | | 418760:34 423532:37
-    m Ivan Feodorov | k. ennen 1827 | Anna Jegorova Kontkanen, vih. 13.1.1820 | Perukirja 1827. | 506534:65 418760:34 536964:73
-      m Ivan | n. 1822 | ? | | 418760:34
-    m Feodor Feodorov | n. 1812 – ennen 1845 | Marfa (Maria) Lukina Hirvonen, n. 1810/20, vih. 9.9.1829 | ~ Leski vihittiin 6.4.1847 Heikki Savikon (?) kanssa. | 506839:81 427031:179 511658:120 454002:312
-      m Semen / Feodor | n. 1831 | ? | Nimi vaihtelee luetteloissa. | 427031:179 428816:119
-      f Maria | n. 1833 | ? | | 428816:119
-    f Marfa | n. 1809 | ? | | 418760:34
-    m~ Semen Feodorov | n. 1819 – ? · Kuorevaara | Evdokia Jegorova Hartikainen, n. 1819 – 1886, vih. 28.1.1868 | Isä Feodor voi olla eri mies. | 517270:13 428816:137 452046:66 454002:309
-    f~ Maria Feodorova | ? | Petr Petrov Hirvonen, vih. 1.11.1842 | Isä oli Feodor tai Feodot. | 511658:52
+    m Ivan Jakovlev #ivanj | k. ennen 1833 · Sotkuma | 1) ?; 2) Marina (Maria) Karpova Hartikainen, vih. 29.5.1816 | Vihittäessä leski. | 506534:24@4-5 423532:136@38-39 426219:308@50-51
+      f Pelagia | 1813/18 | Juhana Davidinpoika Hiltunen, lut., vih. 10.2.1832 | | 507524:5@4-5 454002:306@6
+      f~ Anna | n. 1814 | Jegor Ivanov Kirkinen, vih. 22.9.1834 | Isä oli Ivan; ikä sopii tähän perheeseen. | 507524:31@19-21 423532:136@42
+      f Evdokia #oudi | n. 1816/24 | Ei avioliittoa | | 423532:136@44 423532:393@71
+        m Andrei Evdokijin (Oudinpoika) | n. 1842 – 1907? · Sotkuma 101 | Helena Halonen, lut., 1848, vih. 28.1.1873 | Avioton poika. | 454002:299@8-9 521299:23@28-31 456595:185@8
+          m Simo | 28.12.1872 – 1882? | | | 454002:299@16-18
+          m Petr | 5.11.1876 | | | 454002:299@12 501338:158@19-22
+          m Andrei | 1882 – 22.6.1883 | | | 454002:299@16-18
+          m Vasili | 2.9.1884 | Iida Hopponen (?), vih. 26.4.1911 | | 454002:299@13 460693:178@12
+            f Anna | 14.10.1912 | | | 460693:178@16
+            f Lydia | 19.4.1914 | | | 460693:178@17
+            f Aino | 1.1.1918 | | | 460693:178@18
+            m Väinö | 1919/20 | | | 460693:178@19
+          f Anna | 10.2.1888 | | | 454002:299@14 460693:177@14
+          f Ioanna | 15.4.1891 | | | 454002:299@21
+      m Petr | n. 1820 | ? | | 423532:136@40 423532:393@68
+      m~ Feodor #feod79 | n. 1823 – 1879 · Sotkuma 8 | ~ Evdokia Jegorova Piirainen, vih. 6.2.1861; ~ Evdokia Semenova Pajarinen, n. 1830/37, vih. 11.5.1869 | Vihkitutkinnoissa on vain "Feodor Ivanov", joten 1861 vihitty voi olla eri mies. Evdokia on toisesta haarasta: [[evd30]]. | 516150:108@36-38 517270:34@34-36 454002:312@8-10
+        m Semen | 1870 – 1895 Pietari | Maria Piironen, 1870, vih. 1895 | | 454002:312@11 457121:189@19-21
+        f Maria | 14.1.1876 | | Muutti Joensuuhun. | 454002:312@14
+        m Feodor | k. 1879 | | | 454002:312@15
+      m~ Vasili | n. 1820/25 – 19.3.1888 · Taipale 91 | 1) Anna Ivanova Karpova, vih. 24.4.1855; 2) Marfa Ivanova Naumanen, 1822 – 1901?, vih. 20.10.1857 | | 515485:119@47-50 516150:33@41 454002:301@5-6 457121:183@7-9
+        m Petr | 24.11.1864 | ? | Asui Viipurin läänissä. | 454002:301@10-12 501338:97@31-36
+    f Pelagia | n. 1793 | Feodor Jegorov Mustonen/Mutanen, vih. 6.11.1813 | Kuorevaara? | 506534:8@4-7 452046:71@47
+    f Anna | ? | Feodor Kuzmin Mutanen, vih. 14.11.1815 | | 506534:17@4-5
+    f Maria | ? | Petr Petrov, vih. 15.7.1823 | | 506534:118@31-33
+  m David Pajarinen ? #david | 1700-luku | ? | Tunnetaan vain Foman isännimestä "Foma Davidov". | 506839:103@1-5
+    m Foma Davidov #foma | mainittu 1816–1830 · Sotkuma | ? | | 506534:29@26 506839:103@1-5
+      m~ Ivan Fomin | n. 1791 | ? | Leski 1860-luvulla. | 423532:393@65 432855:293@30
+      f Marfa | ? | Ivan Vasiljev Petrov, vih. 4.8.1816 | | 506534:29@24-25
+      f Avdotja (Evdokia) | ? | Vasili Osipov, vih. 6.10.1818 | | 506534:50@28
+      m Semen Fomin #semf | n. 1803 – 6.2.1890 · Sotkuma 55 | Maria Ivanova Makofejeff, k. 1879, vih. 18.5.1830 | | 454002:126@6 452046:50@11 423532:383@70
+        m Ivan #ivan31 | 8.11.1831 – 1908? · Sotkuma 55 | Maria Feodorova Piironen, 1833 – 15.10.1889, vih. 3.5.1861 | | 454002:126@10 456595:164@14 516150:111@6-8
+          f Ekaterina | n. 1859 | Ivan Feodorov Piironen | | 454002:126@14
+          m Vasili | 1861 – k. lapsena | | | 454002:126@23
+          m Semen | 6.12.1862 | ? | | 454002:126@16 501338:95@15-16
+          m Petr | 1.10.1864 | ? | Kauppapalvelija, Joensuu. | 454002:126@17 501338:83@2-3
+          f Maria | 21.7.1867 | ? | | 454002:126@18
+          f Irina | 25.11.1869 | Mihail Koistinen, lut., vih. 28.4.1896 | | 454002:126@19 529901:98@27-31 456595:184@10-11
+          f Anna | 15.1.1871 | ? | | 454002:126@20 460693:177@22
+          m Feodor | 15.10.1874 | ? | Muutti Joensuuhun 1894. | 454002:126@21
+        m Petr | n. 1834 – 31.5.1891 | ? | | 454002:126@25
+        m Mihail | n. 1837 – 16.12.1884 | Evdokia Feodorova Ratilainen, n. 1842 – 6.6.1887, vih. 30.10.1866 | | 454002:126@26 454002:305@9 516808:80@5-7
+          m Semen | 29.7.1871 | ? | | 454002:126@30 454002:305@12
+        m Semen | n. 1839 | ? | | 454002:126@31 456595:164@21
+        f Evdokia | n. 1841 – 1912? | | | 454002:126@32 456595:164@22
+        f Maria | n. 1847 | Petr Ivanov Ratilainen, vih. 1.6.1869 | | 454002:126@33 517270:36@4-8 456595:163@21
+        m Feodot / Feodor (Heikki) | n. 1849 · Joensuu | ? | Joensuun kauppiaissa "Feodor Simonp. Pajarinen 1849". Voi olla sama kuin perukirjojen kauppias Heikki Pajarinen. | 454002:126@35-36 454002:15@18 537433:180@5 537433:575@24
+        f Anna | n. 1854 – 7.3.1894 | Mihail Ivanov Lazarev, vih. 20.10.1889 | Taipale 1. | 454002:126@37 454002:189@9-10 525996:53@30-33
+        f Ekaterina | 20.7.1858 | | | 454002:126@38 456595:164@23
+      f Pelagia | n. 1807 | Jegor Ivanov Piirainen, vih. 18.5.1824 | | 506839:8@30-32 452046:46@42-43
+      f Maria | ? | Petr Piirainen, vih. 20.7.1824 | | 506839:11@5-6
+      f Maria | ? | Jegor Vasiljev, vih. 17.8.1830 | | 506839:103@1-5 452046:46@5
+      m Petr Fomin | ? | Evdokia Semenova Gavrilova, vih. 14.7.1835 | | 507524:43@4-6
+  m Feodot (Hovatta) Pajarinen #feodot | n. 1786 – 1846 · Sotkuma 56 | Irina Rigonen, Petr Mutasen leski, vih. 12.11.1811 | Vanhemmat: ? | 506242:25@30 418760:31@8 426219:310@61-62 452046:50@20 536964:209@11-15
+    m Petr Feodotov #petrf | 1811/15 – 20.12.1884 · Sotkuma 56 | Evdokia Semenova Hirvonen, k. ennen 1857 | | 454002:127@6 452046:50@25 423532:383@65
+      f Anna | n. 1835/37 – 1909 | Petr Ivanov Hirvonen, vih. 22.5.1855 | Sotkuma 129. | 515485:125@6 454002:164@9 456595:196@8-9
+      f Maria | n. 1839 – 1920 | Aleksei Ivanov Ratilainen, vih. 27.9.1859 | Sotkuma 108. | 516150:61@32-33 454002:154@10 456595:187@12-13
+      f Irina | n. 1841 – ? | Petr Vasiljev Tuononen, vih. 4.6.1861 | | 516150:113@36-39 454002:153@7 454002:100@27
+      m Feodot (Hovatta) #hovatta | 2.10.1843 · Sotkuma 115 | Marfa Ivanova Jolkkonen, 1851?, vih. 1865 | Eri mies kuin samanniminen [[feodot40]]. | 454002:157@5-7 456595:189@7
+        f Maria | 17.12.1865 | Simo Ivananpoika Mutanen | | 454002:157@9
+        f Aleksandra | 12.10.1872 | Juho Heikki Karttunen, lut., vih. 4.10.1896 | | 454002:157@10 529901:122@27-32
+        m Ivan | 24.6.1875 | Elisaveta Grigorjeva Hovatoff, vih. 30.6.1897 | | 454002:157@11 533727:6@24-30 536563:236@18-19
+          f Anisia | 1901 | | | 491460:67@8-9
+          f Nina | 1905 | | | 491460:299@22-23
+        f Anna | n. 1878 – k. lapsena | | Kaksonen. | 454002:157@14
+        f Evdokia | n. 1878 – k. lapsena | | Kaksonen. | 454002:157@16
+        m Petr | k. lapsena | | | 454002:157@17
+        f Ekaterina | k. lapsena | | | 454002:157@18
+        f Anna | 11.9.1881 | Robert Antinpoika Reijonen, lut., 1882, vih. 1906 | | 454002:157@12 457121:182@19 460693:178@8-9
+        m Semen | 20.2.1884 | Hilma Maria Andreintytär ? | | 454002:157@13 491658:4@26-28
+          m Andrei | 1910 | | | 491658:4@25-27
+      f Evdokia | n. 1845 | Jegor Stefanov Hovatoff, vih. 29.9.1868 | Sotkuma 75; ei lapsia. | 517270:19@33-35 454002:139@12-13 456595:175@13-14
+      m Petr #petr47 | 1847 · Sotkuma 56 | Evdokia (Oudi) Ivanova Tarnanen, 1849/52 – 1920?, vih. 7.9.1869 | | 454002:127@11 457534:185@6-7 517270:44@4-6
+        f Maria | 2.1.1873 | Petr Feodorov Mutanen, vih. 15.5.1889 | | 454002:127@14 525996:12@33-37 456595:169@7-8
+        m Petr | 1.9.1875 | Hanna-Vappu Paavontytär Sinkkonen, lut., vih. 27.10.1896 | | 454002:127@16 529901:126@26-32 536563:191@57-60
+          m Aleksandr | 1910 | | | 491658:8@10-11
+          f Maria | 1911 | | | 491658:74@18-19
+        m Ivan | 12.11.1877 | Ekaterina Ivanova Mutanen, 1883, vih. 25.9.1900 | | 457534:185@11 533727:131@26-31 536563:395@2-6 536563:396@5-8 536563:397@5-9 536563:398@6-9
+          f Helena | 21.1.1902 – 1922? | ? Tanskanen, lut. | | 457534:185@15-17 491460:140@25-26
+          m Johannes | n. 1905 | | | 457534:185@17
+          m Emilian | 1908 | | | 457534:185@18
+          m Vianor | 1910 | | | 457534:185@19 491658:15@8-9
+          m Iiro (?) | 1913 | | Nimi luettu epävarmasti. | 457534:185@20
+          f Maila | 1921 | | | 457534:185@21
+        m Semen | 19.1.1881 | ? | | 454002:127@18
+        m Salomon | 18.10.1883 | ? | | 454002:127@19
+        f Anna | 11.5.1886 | ? | | 454002:127@20 456595:191@33
+        m Vasili | 1.2.1888 | Anna Ivanova Kontkanen, vih. 12.1.1919 | | 454002:127@21 535933:105@24-27 536563:611@12-15
+        f Evdokia | 31.12.1889 – 31.12.1889 | | Kaksonen. | 454002:127@22-23
+        m Feodor | 31.12.1889 – 1.1.1890 | | Kaksonen. | 454002:127@22-23
+        m Andrei | 16.9.1892 | ? | | 454002:127@25 487788:196@30-31
+      f~ Maria | ? | Antti Puuhkalainen, vih. 7.9.1869 | Isä oli Petr Pajarinen. Vihitty samana päivänä kuin Petr. | 517270:44@33
+      m Ivan #ivan49 | 1849 – 1.1.1903 · Sotkuma 150, 64 | Anna Maksimova Kuronen, 20.2.1869, vih. 1889 | | 454002:127@25-26 454002:303@18 454002:172@32-33 523602:186@34-36 456595:170@19 537433:489@6-11
+        m Petr | 8.5.1890 | ? | | 454002:303@23
+        m Semen | 11.9.1891 | ? | | 454002:303@24
+        f Lidia | 16.1.1894 – 1909? | | | 487788:293@17-18 491460:679@14
+        f Ksenia | 1896 | | | 487788:405@19-22
+        f Anna | 1898 | | | 447293:28@22
+        f Vera | 1900 | | | 491460:50@14-15 460693:178@21
+      m Semen | 1853 · Sotkuma 105 | Eva Stina Andreintytär Reijonen, lut., 1869, vih. 16.8.1891 | | 454002:127@28 454002:153@13-15 527196:27@34-35 456595:186@25
+        f Lidia | 24.?.1892 | ? | | 454002:153@18 456595:66@11
+        m Semen | 22.9.1895 | | | 454002:153@19
+        f Anna | n. 1897 | | | 447293:28@18
+        f Maria | 1901 | | | 491460:69@6-7
+        m Petr | n. 1904 | | | 450036:322@26
+    f Anna | n. 1811/15 | Vasili Petrov Hartikainen, vih. 30.11.1838 | | 507524:79@24 452046:52@37
+    f Marfa | n. 1816 – 4.8.1881 | Petr Danilov Pajarinen, vih. 20.9.1842 | Puoliso on toisesta haarasta: [[petrd]]. | 511658:49@18 454002:311@23
+    f Paraskeva | n. 1820 – ? | Ivan Vasiljev Tuononen, vih. 30.9.1851 | | 515485:55@42-44 452046:50@20
+    f Maria | n. 1824 | Ei avioliittoa 1861 mennessä | | 452046:50@23 428816:124@86-87
+    f Pelagia | n. 1826 – 25.1.1906 | Petr Iljin Piirainen, vih. 25.4.1847 | | 515485:8@27 452046:47@45 456595:51@8-9 491460:619@11-14
+  m Danila Pajarinen #danila | n. 1770 · Sotkuma | ? | Leski 1830-luvulla. | 506242:14@6 423532:284@96 426219:74@20
+    f Anna | n. 1789 | 1) Ivan Tarasov Kontkanen, vih. 6.6.1810, k. 1846; ~ 2) Stefan Pangelainen, vih. 7.7.1846 | | 506242:14@4-7 418760:32@66 511658:107@41-43 536964:201@10-13
+    m Andrei Danilov | k. ennen 1844 | Marina Jevsejeva Parviainen, n. 1797, vih. 21.5.1816 | | 506534:22@33-35 452046:50@59 427031:125@112
+      m Daniil Andrejev #daniila | n. 1818 – 1889 · Sotkuma 78 | 1) Marfa Grigorjeva Minalainen, k. 1853, vih. 4.7.1837; 2) Anna Semenova Papunen, 1828, vih. 25.9.1855 | | 507524:62@29-30 515485:131@38-39 454002:142@7-9
+        m Ivan #ivand | 1840 – 1912? · Sotkuma 78 | Maria Jeremejeva Piironen, 1849, vih. 20.5.1874 | | 454002:142@23 456595:176@19 521299:113@29-33
+          m Ivan | 15.7.1875 · Sotkuma 60 | Nadežda Grigorjeva Ratilainen, vih. 18.5.1897 | | 454002:142@27 529901:153@28-34 471217:15@5-9 460693:179@21-22
+            f Ksenia | 16.1.1898 | | | 487788:469@12-14 460693:179@23
+            m Emilian | 1899/1900 | | | 491460:12@15-16 460693:179@24
+            m Aleksandr | 1.7.1903 | | | 460693:179@25
+            f Sira | 8.1.1906 | | | 460693:179@26
+            f Sofia | 1908 | | | 491460:402@21-22 460693:179@27
+            m Igor | 1912 | | | 491658:117@15-17 460693:179@29
+            m Väinö | 1916 | | | 460693:179@30
+          f Irina (Iida) | 4.10.1877 | Petr Stefanov Ratilainen, vih. 30.6.1899 | | 454002:142@28 533727:83@25-30 536563:322@7-10 456595:148@16
+          m Semen | 4.5.1879 | Elisaveta Petrova Jyrkinen, vih. 1.10.1901 | | 454002:142@29 533727:170@26-31 536563:464@4-8 536563:465@3-6
+            m Semen | 1903 | | | 491460:189@23
+            f Vera | 1908 | | | 491460:422@4-5
+          f Maria | 16.5.1881 – 1912? | ? | | 454002:142@30 456595:227@18
+          m Samuil | 17.9.1885 | ? | | 454002:142@31
+        m Petr #petr41 | 1.11.1841 – 30.10.1898 · Sotkuma 46 | Anna Ivanova Ratilainen, n. 1851, vih. 26.9.1873 | | 454002:142@12 456595:162@15-16 521299:65@30-35
+          f Maria | 15.11.1874 | ? | | 454002:142@15 460693:182@11
+          f Aleksandra | 16.8.1878 | ? | | 454002:142@16
+          f Anna | 1881 – 6.4.1882 | | | 454002:142@18-19
+          m Petr | 27.?.1883 – 1920? · Sotkuma 77 | Anna Juhontytär Hyvärinen, lut., 1884, vih. 7.1.1910 | | 454002:142@19 484974:394@34-35 457121:186@21 460693:182@18
+            m Iiro (Stiro?) | 1911 | | Nimi luettu epävarmasti. | 460693:182@21
+            m Johannes | 1915 | | | 460693:182@22
+          f Anna | 21.7.1886 | Aaron Juhonpoika Eronen, lut., 1884, vih. 1907 | | 454002:142@21 457121:182@39-41
+          m Semen | 4.11.1889 | ? | | 487788:4@27-28 454002:142@22
+          f Irina | 25.3.1893 | ? | | 487788:250@9-10 454002:142@28
+        f Anna | 10.10.1844 | Feodor Semenov Ratilainen | Sotkuma 120. Leski 1894. | 454002:142@32 454002:159@6-8 456595:192@6-7
+      m Ivan Andrejev | n. 1825 | Maria ? (Naumanen), k. ennen 1859 | Leski, jolla oli tytär. Kaksi Ivan Andrejevia oli vihitty Maria Naumasen kanssa; vertaa [[ivanak]]. | 452046:50@4 423532:385@79
+        f Maria | n. 1850 | ? | | 423532:385@80
+      m Feodor | k. 1843 | | | 475873:197@17
+    f Marfa | ? | Jakov Jakovlev, vih. 11.2.1823 | | 506534:112@4-6
+    m Vasili Danilov #vasd | n. 1805 | Maria Grigorjeva Kontkanen, 1806, vih. 13.11.1825 | | 506839:28@29-31 452046:50@45 428816:126@48
+      m Ivan | n. 1827 – ennen 1859 | ? | | 452046:50@52 423532:284@99
+      m Jegor (Georgi) Vasiljev #jegor | n. 1828 · Kunnasniemi | Maria Petrova Ratilainen, 1829, vih. 1.10.1851 | Lapset muuttivat Utraan. | 515485:59@43-44 454002:301@17 452046:50@53 423532:385@71-72
+        f Maria | n. 1852 | Petr Petrov Sivonen, lut., vih. 30.8.1889 | | 454002:301@20 525996:34@25-29
+        m Ivan / Semen | n. 1851 – ? | | Nimi vaihtelee luetteloissa. | 452046:50@55 428816:126@59
+        f Anna | n. 1856 – ? | | | 428816:126@60
+        m Feodor (Heikki) | 1856 · Sotkuma, Lehmo | Maria Jegorova Dimitrieva, 1860, vih. 5.6.1878 | | 454002:311@26 525073:10@36-41
+          m Petr | 1880 – 20.6.1881 | | | 454002:311@31
+          f Elisaveta | 27.1.1883 | ? | | 454002:311@32 484974:385@21-23
+          f Maria | 5.10.1886 | ? | | 454002:311@35
+          f Zinaida | 5.9.1889 | ? | | 454002:311@37
+          m Nikolai | 4.6.1892 | ? | | 454002:311@38
+        m Petr | 15.6.1860 · Utra | Vilhelmina Juhanantytär Härkönen, lut., vih. 17.5.1882 | | 454002:306@8 525518:33@27-32 501338:93@49-50
+          f Antonina | 16.4.1887 | ? | | 454002:306@10
+          m Nikolai | 24.3.1889 | ? | | 454002:306@11
+          f Ksenia | 10.1.1891 | ? | | 454002:306@12
+          m Petr | 20.2.1893 | ? | | 454002:306@13
+        f Maria | 12.4.1863 · Utra | ? | | 454002:304@6-7
+        m Vasili | 10.6.1866 · Utra | ? | | 454002:301@12 501338:99@1-5
+        m Konstantin | 17.9.1875 · Kunnasniemi | ? | | 454002:301@24 501338:155@28-29
+      f Marfa | n. 1829 – ennen 1859 | | | 452046:50@49
+      f Anna | n. 1831/37 | Petr (Pekka) Laukkonen, lut., vih. 8.9.1858 | | 516150:46@5-7 454002:299@22-23 452046:50@48
+      m Semen | n. 1836 – ennen 1859 | | | 452046:50@51
+      f Evdokia | n. 1839/40 | ? | | 452046:50@47 454002:302@12
+      f Ekaterina | n. 1847 | Petr Vasiljev Kondratjev, vih. 9.2.1872 | | 517270:123@21-22 452046:50@50 454002:366@18-19
+  m Semen Pajarinen ? #semv | 1700-luku | ? | Tunnetaan vain Vasilin isännimestä "Vasili Semenov". | 506534:90@4-6
+    m Vasili Semenov #vass | k. ennen 1828 · Sotkuma, Polvijärvi | Elena Piirainen, n. 1782 | Leski Elena mainitaan 1820–40-luvulla. | 506534:90@4 418760:34@35-36 423532:37@35-37 426219:199@96-98
+      f Maria | ? – 14.11.1872? | Petr Mutanen, vih. 1.7.1823 | Sotkuma 36. | 506534:117@5-6 454002:117@6-7
+      m Ivan Vasiljev #ivanv | n. 1800 – ? · Sotkuma 89 | Evdokia Jakovleva Kuikka, n. 1806 – 24.5.1885, vih. 30.9.1821 | | 506534:90@4-6 423532:37@42-43 423532:377@73-74 454002:151@7 452505:182@41
+        f Maria | n. 1824 – 29.1.1886? | Feodor Ivanov Jolkkonen, vih. 12.9.1843 | Sotkuma 4. | 511658:66@44-46 454002:151@21-22 454002:94@8-10
+        f Marfa | n. 1833/37 | Ivan Andrejev Naumanen, vih. 24.6.1855 | Sysmä 54. | 515485:126@6-8 454002:151@23-24 454002:182@10
+        m Semen #semi | 6.5.1842 – 1914? · Sotkuma 89 | Anna Ivanova Piironen, 1852?, vih. 29.9.1874 | | 454002:151@11-12 456595:182@8 523602:3@9
+          m Semen | 19.?.1875 | Elli (Eliina) Heikintytär Haaranen, lut., 1872, vih. 26.9.1894 | | 454002:151@14 529901:40@29 536563:92@24-27 536563:93@41-43
+            m Isaakii | 1900 | | | 491460:16@22-23
+            m Ivan | 1905 | | | 491460:273@4-5
+            m Vianor | 1908 | | | 491460:416@14-16
+            m Semen | 1911 (?) | | | 491658:49@18-19
+          f Anna #anna81 | 18.6.1881 | Ivan Jakovlev Pajarinen, vih. 12.5.1902 | Puoliso ja lapset: [[iivo]]. | 454002:151@15 456595:160@21 533727:188@26-31
+          m Aleksandr | 18.1.1883 | Selma Ivanova ? | | 454002:151@16 491658:56@11-13
+            m Ivan | 1911 | | | 491658:56@10-12
+            m Lavrenti | 1912 | | | 491658:130@23-25
+          f Olga | 29.1.1885 | ? | | 454002:151@17 456595:186@20
+          m Petr | 13.1.1887 – 2.4.1889 | | | 454002:151@18
+          f Lydia | 26.8.1888 | ? | | 454002:151@19
+          f Maria | 13.3.1890 | Paavo Henrik Juhonpoika Mertanen, lut., 1889, vih. 1910 | | 454002:151@20 487788:20@9-10 457121:185@19 460693:182@8
+          f ? (–ia) | 15.5.1892 | | Nimi on sivun reunassa epäselvä. | 454002:151@12
+        f Anna | n. 1847 – 1899? | Semen Semenov Lazarev, vih. 30.10.1866 | Taipale 36. | 516808:81@5-7 454002:151@12 454002:232@30 456595:98@9
+      m Vasili Vasiljev #vasv | n. 1815/20 – ? · Polvijärvi | Maria Stefanova Pangelainen, k. 13.12.1893, vih. 30.6.1840 | | 511658:8@5-6 426219:199@100 428816:131@69 423532:392@30-31 454002:301@13
+        f Maria | n. 1842 – ? | | | 426219:199@104
+        m Ivan | n. 1845/51 · Patsola | 1) Anna Petrova Mihailova, k. 1876, vih. 26.7.1870; 2) Anna Ivanova Ratilainen, 1854? – 17.12.1885, vih. 12.9.1876; 3) Maria Ivanova Radikainen (?), lut., 1860, vih. 9.11.1886 | | 517270:77@31-33 523602:119@31-37 454002:303@8 536964:510@37-40
+          f Maria | k. lapsena | | Ensimmäisestä avioliitosta. | 454002:303@16
+          f Maria | 26.8.1877 | Olli Juhonpoika Tuovinen, lut., 1866, vih. 10.1.1894 | | 454002:303@15-16 529901:10@32-35
+        m Semen #semvas | n. 1848 · Patsonvaara | Anna Feodorova Hartikainen, 1855, vih. 28.5.1878 | | 454002:308@8 525073:8@33-37
+          f Olga | 2.12.1879 | ? | | 454002:308@14
+          m Ivan | 16.3.1882 | ? | | 454002:308@15
+          f Anna | 17.9.1884 | ? | | 454002:308@16
+          f Elisaveta | 16.5.1887 | ? | | 454002:308@17
+          m Semen | 18.8.1893 | ? | | 454002:308@18
+        f~ Anna | n. 1856/60 · Polvijärvi 5 | Ei avioliittoa | | 454002:299@18 457121:182@8 460693:177@17
+          m Ivan | 13.2.1881 | ? | Avioton poika. | 454002:299@21 457121:182@11
+      m Semen | n. 1819 – ? | | Mainittu 14-vuotiaana. | 423532:37@40
+  m Maksim Pajarinen #maksim | k. ennen 1844 · Sotkuma, Polvijärvi | Maria ?, n. 1772 | | 506534:70@24-27 426219:363@45-46
+    m Semen Maksimov #semm | n. 1800 – ennen 1859 | Marfa Jurjeva Hirvonen, k. ennen 1854, vih. 20.5.1820 | | 506534:70@24-27 427031:252@17 452046:50@37
+      m Ivan Semenov | n. 1822 – 1859 | Anna Titova Jolkkonen, vih. 3.10.1848 | | 515485:21@28 427031:252@21 452046:50@37
+        f Maria | n. 1849 | ? | | 427031:252@23
+        m Ivan | n. 1851 – ? | | | 427031:252@24
+      f Maria | n. 1824 | Jegor Matfejev Dimitriev, vih. 13.11.1859 | | 516150:69@5-6 452046:50@40
+      f Anna | n. 1826 – ? | ? | | 426219:363@51
+      f Evdokia #evd30 | n. 1830/37 – 5.10.1898 | 1) Semen Vasiljev Mutanen, vih. 18.1.1863; 2) Feodor Ivanov Pajarinen, k. 1879, vih. 11.5.1869 | Toisen avioliiton lapset: [[feod79]]. | 516808:19@25-26 517270:34@34-36 452046:50@37 457121:190@6-8
+      f Marfa #marfa35 | n. 1835 · Sotkuma 18 | Ei avioliittoa | | 452046:50@39 454002:304@23 457121:186@6-7
+        m Semen Marfin (Martanpoika) | 20.4.1865 | Aleksandra Ivanova Hirvonen, 1876, vih. 5.10.1897 | Avioton poika. | 454002:304@24 454002:592@10 533727:24@27-32 457121:186@7-9 460693:184@10
+          m Andrei | 17.7.1901 | | | 491460:92@24-25 457121:186@10
+          m Ivan | 1902 – 6.3.1904 | | | 457121:186@11
+          m Aleksandr | 1903/08 | | | 491460:430@15-16 460693:184@14
+          f Anna | 1912 | | | 491658:127@5-7 460693:184@15
+          m Vianor | 1916 – 1917 | | | 460693:184@16
+    f Anna | ? – 1846? | Semen Ivanov Papunen, 1806 – 1886, vih. 10.2.1824 | Sotkuma 77. | 506839:7@5-7 454002:141@26-28
+  m Moisei Pajarinen #moisei | k. ennen 1844 · Polvijärvi | Matrena Jefimova, n. 1770 | | 426219:201@64 423532:287@77
+    m Ivan Moisejev #ivanm | n. 1793 – n. 1855 | Anna Kontkanen, n. 1793 | | 426219:201@67 427031:120@33 427031:364@23-24
+      f Maria #mariam | n. 1814/34 | ~ Pavel Hyvärinen, lut., vih. 31.8.1870 | | 426219:315@99 517270:80@56-57 454002:304@12 457121:185@20-21
+      m~ Feodor Ivanov | n. 1819 – 1.3.1887 · Sotkuma | Maria Petrova Mihailova (Jefimova), 1822 – 11.7.1890, vih. 10.6.1845 | Luetteloissa Ivan Moisejevin perheen vieressä. | 511658:95@21 427031:120@55 454002:312@16
+        m Ivan | n. 1845 – ? | | | 428816:119@88
+        m Petr | n. 1849 – n. 1853 | | | 427031:179@41
+        f Evdokia | n. 1852 | Semen Kaasinen, vih. 2.6.1875 | | 523602:36@35-40 428816:119@89 454002:302@13-14
+        f Maria | 1865 – k. lapsena | | | 454002:312@21
+      m Ivan Ivanov #ivan35 | n. 1831/35 – 1898? · Sotkuma 59 | Maria Feodorova Jolkkonen, 1844, vih. 9.9.1862 | | 516808:11@31-33 428816:119@81-82 454002:303@26 457121:184@7-8
+        m Ivan | 20.7.1865 · Sotkuma | Eva Riitta Matintytär Härkönen, lut., 1865, vih. 9.1.1894 | | 454002:303@28 529901:5@33-38 536563:56@8-12 536563:59@2 460693:180@8
+          f Maria | 1890 | ? | Syntynyt ennen vihkimistä. | 454002:303@38-39 460693:180@12
+          m Semen | 5.7.1893 – 1916? | | Syntynyt ennen vihkimistä. | 454002:303@30-31 460693:180@14
+          m Evarest | 18.4.1897 | | | 460693:180@15
+          f Anna | 19.4.1903 | | | 460693:180@16
+          m Salomon | 1906 | | | 491460:321@12-13 460693:180@17
+        m Semen | 19.4.1868 · Sotkuma 15 | Anna Feodorova Jyrkinen, 1873, vih. 1.7.1896 | | 454002:303@31 454002:617@26 529901:105@28-33 457121:188@9 460693:183@13
+          f Ksenia | 1897 | | | 487788:441@16-17
+          m Semen | 1900 | | | 491460:26@8-9
+          f Anna | 30.4.1903 | | | 457121:188@10 460693:183@20
+          m Evarest | 1905 | | | 457121:188@15
+          m Ioann | 1907/08 | | | 491460:394@5-6 457121:188@16-17
+        f Anna | 15.3.1872 | Semen Ivanov Mutanen | | 454002:303@34 457121:184@11-13
+        f Aleksandra #aleks76 | 9.4.1876 | Konstantin Petrov Pajarinen, vih. 13.7.1903 | Puoliso ja lapset: [[konst]]. | 454002:303@35 457121:184@13-14 457121:185@9
+        m Petr | 1882 – 2.3.1883 | | | 454002:303@37-38
+  m Ivan Pajarinen #ivane | n. 1769 | Evdokia Puharinen (?) | Perhe vuoden 1810 luettelossa: pojat Ivan ja Jakov 3 v. | 418760:250@1
+    m~ Ivan #ivano | n. 1804/07 – n. 1856 | Anna Osipova Pavelainen, vih. 26.1.1821 | | 506534:82@23 426219:181@80 427031:544@16-17
+      m Ivan Ivanov | n. 1822 | Hristina Piiparinen, lut., vih. 24.10.1849 | Hakemistossa morsian on "Aleksei Pirasen tytär Hristina", pääkirjassa äiti on Ristiina Piiparinen. | 515485:39@45-46 427031:544@20 428816:125@51 454002:304@18
+        f Anna | n. 1850 | ? | | 428816:125@10
+        m Ivan | n. 1851 | ? | | 428816:125@54-56
+        f Maria | n. 1855 – 10.11.1889 | ? | | 454002:304@18 428816:125@56
+        f Evdokia | n. 1857 – 1861/62 | | | 428816:125@57 428816:210@45
+        m Petr | n. 1859 | | | 428816:210@46
+      f~ Maria | n. 1822/26 – 26.5.1889 | Matti Koistinen, lut., vih. 23.8.1842 | | 511658:47@20 454002:304@15-17 426219:181@82-83
+      m Jegor | n. 1832 | ? | | 427031:544@18 428816:125@48
+      m Feodor | n. 1835 | ? | | 427031:544@19 428816:210@37
+    m~ Jakov #sotilas | n. 1807 – ennen 1839 · sotilas | Evdokia Kondratjeva Papunen, vih. 29.10.1828 | Leski vihittiin 1.9.1840 Josif Asikaisen kanssa. | 506839:67@30-32 423532:313@11-12 426219:20@60 511658:10@4-6
+      m Semen #semen30 | n. 1830 – 1904 · Liperi 61 | Helena Mustonen, lut., 1837 | Tunnistettu iän ja luterilaisen vaimon perusteella (tytär Ekaterina jo 1860-luvun luettelossa). Eri mies kuin [[semen27]]. | 426219:61@102 423532:364@85 454002:308@28-30 457121:189@6-8
+        f Ekaterina | 1863 – k. lapsena | | | 454002:308@38 423532:364@88
+        m Petr | 1.1.1867 · Joensuu | Ekaterina Vasiljeva Tarnanen, 1870, vih. 8.11.1891 | | 454002:308@31 454002:555@23 527196:47@47-48 457121:186@17
+          m Matfei | 12.2.1892 | | | 454002:308@53 457121:186@20-21
+        m Semen | 1.1.1872 · Liperi | Tekla Matintytär Kaasinen, lut., 1871, vih. 3.11.1896 | | 454002:308@34 529901:128@26-31 536563:193@66 457121:188@19 460693:185@10-11
+          f Anna | 12.?.1897 | ? | | 460693:185@13
+          f Ksenia | 1899 | | | 460693:185@15
+          f Elisaveta | 28.5.1901 | | | 460693:185@16
+          f Marfa | 7.8.1903 | | | 460693:185@17
+          m Gavriil | 1905 – 6.10.1905 | | | 457121:188@28 460693:185@18
+          f Maria | 1906 | | | 460693:185@19
+          m Petr | 1909 | | | 460693:185@21
+          m Ioann | 7.5.1911 | | | 460693:185@22
+          m Ananias | 28.11.1915 | | | 460693:185@23
+        m Herman | 20.3.1874 · Joensuu | Hilda Maria Ollintytär Kinnunen, lut., 1874, vih. 10.9.1900 | | 454002:308@36 533727:128@26-27 536563:389@23-24 457121:189@9-11
+        m Ivan | 15.3.1881 | Sofia Juhanantytär Karvinen, lut., 1883, vih. 30.6.1902 | | 454002:308@37 533727:197@29-33 536563:510@6-10 536563:511@27-29 457121:189@12
+          f Sira | 1903 – 1.10.1904 | | | 491460:170@21-22 457121:189@15-16
+          m Petr | 23.6.1905 | | | 457121:189@17
+      f Evdokia | n. 1833 | Ei avioliittoa 1862 mennessä | | 426219:61@103 428816:108@37
+    f~ Evdokia Ivanova | n. 1818 | Petr Aleksejev Vänskä, lut., vih. 9.4.1841 | Asui [[ivano]]-perheen luona. | 511658:19@29-30 426219:181@89-90
+    f~ Maria Ivanova | n. 1819 | ? | Naimaton, asui sotilaan lesken vieressä. | 426219:102@124
+  m Feodor Pajarinen #feodn | n. 1768 – n. 1830 · Polvijärvi | Nastasja Hirvonen, n. 1775 | | 418760:34@43-44 423532:37@45-46
+    m Ivan Feodorov | k. ennen 1827 | Anna Jegorova Kontkanen, vih. 13.1.1820 | Perukirja 1827. | 506534:65@25-27 418760:34@48 536964:73@3-5
+      m Ivan | n. 1822 | ? | | 418760:34@49
+    m Feodor Feodorov | n. 1812 – ennen 1845 | Marfa (Maria) Lukina Hirvonen, n. 1810/20, vih. 9.9.1829 | ~ Leski vihittiin 6.4.1847 Heikki Savikon (?) kanssa. | 506839:81@5 427031:179@38 511658:120@8 454002:312@22-24
+      m Semen / Feodor | n. 1831 | ? | Nimi vaihtelee luetteloissa. | 427031:179@30 428816:119@78
+      f Maria | n. 1833 | ? | | 428816:119@79
+    f Marfa | n. 1809 | ? | | 418760:34@47
+    m~ Semen Feodorov | n. 1819 – ? · Kuorevaara | Evdokia Jegorova Hartikainen, n. 1819 – 1886, vih. 28.1.1868 | Isä Feodor voi olla eri mies. | 517270:13@4-6 428816:137@54 452046:66@54-55 454002:309@6-8
+    f~ Maria Feodorova | ? | Petr Petrov Hirvonen, vih. 1.11.1842 | Isä oli Feodor tai Feodot. | 511658:52@19
   m Ivan Pajarinen ? #ivans | 1700-luku | ? | Tunnetaan veljesten Stefanin ja Daniilin isännimestä. |
-    m Stefan (Teppana) Ivanov | n. 1783/87 · Sotkuma | ~ Ustina, Stefanovin leski, 1814 | | 423532:238 426219:308 536964:2
-      m~ Ivan Stefanov | n. 1816 | ? | | 427031:488 423532:394
-    m Daniil Ivanov #daniili | n. 1784/87 – ennen 1842 · Sotkuma | Pelagia Ivanova Piirainen, n. 1793, vih. 20.9.1825 | | 506839:24 423532:238 426219:194
-      m Petr Danilov #petrd | n. 1820/24 | Marfa Feodotova Pajarinen, k. 4.8.1881, vih. 20.9.1842 | Vaimo on Feodotin haarasta. | 511658:49 428816:133 454002:311
-        m Feodot #feodot40 | n. 1840/43 · Sotkuma 72 | Ekaterina Lavrentjeva Hartikainen, 1849, vih. 23.5.1871 | Eri mies kuin [[hovatta]]. | 517270:106 454002:311 454002:173 457121:190 460693:186
-          m Petr | k. lapsena | | | 454002:311
-          f Aleksandra | k. lapsena | | | 454002:311
-          f Anna | k. lapsena | | | 454002:311
-          f Hristina | 10.?.1872 | Antti Heikinpoika Tanskanen, lut., 1873, vih. 10.1.1897 | | 454002:311 529901:135 457121:190
-          f Irina (Iida) | 1874 | Antti Paavonpoika Kallinen, lut., 1883, vih. 1904 | | 454002:311 457121:190 460693:181
-          m Ivan | 1880 – 1882 | | | 454002:311
-          m Salomon | 27.9.1883 | ? | Siirtyi luterilaiseksi n. 1906. | 454002:311 484974:421 457121:190
-          f Elisaveta | 16.8.1886 | ? | Siirtyi luterilaiseksi 1910. | 454002:311 457121:190
-          m Semen | 5.9.1889 – 25.5.1892 | | | 454002:311
-        m Petr | n. 1846/48 | ? | | 428816:133 423532:394
-      f Anna | n. 1828 | Juho (Jurjö) Reijonen, lut., vih. 7.10.1851 | | 515485:61 427031:190
-      f Maria | n. 1831 | Matti Huttunen, lut., vih. 2.9.1856 | | 516150:16 428816:133
-      m~ Ivan Danilov | n. 1833 | Ekaterina Sonninen, vih. 17.8.1852 | | 515485:73 426219:194
-      f~ Evdokia | ? | Juhana Juuttinen, lut., vih. 24.7.1860 | Isä oli Daniil. | 516150:83
-      f~ Anna | ? | Feodor Ratilainen, vih. 26.9.1873 | Isä oli Danila; voi olla myös [[daniila]]. | 521299:66
-  m Petr Pajarinen #petrm | n. 1784 – ennen 1841 · Sotkuma | Marfa Mustonen, n. 1787 | | 418760:271 423532:31 423532:136 452046:62
-    m Nikita Petrov | n. 1804/07 – ennen 1861 | Evdokia Petrova ?, n. 1810 | | 423532:31 426219:363
-      m Petr | n. 1832 | ? | | 426219:363 428816:134
-      m Ivan | n. 1840 | ? | | 426219:363 428816:134
-    f Maria | n. 1818 | Grigori Timofejev Kontkanen, vih. 18.8.1835 | | 507524:44 423532:136
-    m~ Mihail Petrov | k. ennen 1858 | Evdokia Petrova Jolkkonen | Isännimi sopii tähän Petriin. Leski vihittiin 26.1.1858 Samuil Ahosen kanssa. | 516150:38
-      m~ Petr Mihailov #petrmi | n. 1834 – 18.6.1892 · Sotkuma 2, Joensuu | Eeva Loviisa Hiltunen, lut. | Pääkirjassa isännimen päällä on myöhempi huomautus, jonka voi lukea "ei Petrov?". | 454002:306 487788:644
-        m Petr | 1865 – k. lapsena | | | 454002:306
-        f Maria | 1.8.1868 | ? | Muutti Viipuriin tai Pietariin 1890. | 454002:306
-        m Konstantin #konst | 6.4.1870 · Liperi 8 | Aleksandra Ivanova Pajarinen, 1876, vih. 13.7.1903 | Vaimo on toisesta haarasta: [[aleks76]]. | 454002:306 457121:185 460693:181
-          m Ioann | 1904 | | | 457121:185 460693:181
-          f Marfa | 1907 – 6.10.1908 | | | 457121:185
-          m Petr | 6.4.1909 | | | 457121:185 460693:181
-          m Viktor | 1911 | | | 460693:181
-          m Arvo | 8.4.1913 | | | 460693:181
-        f Aleksandra | 1.3.1872 | ? | | 454002:306
-        m Ivan | 1.6.1874 | ? | | 454002:306 501338:143
-        f Ekaterina | 20.8.1876 | ? | Muutti Joensuuhun 1897. | 454002:306 457121:187
-        f Hristina | 5.1.1879 | ? | Muutti Viipuriin 1894. | 454002:306
-        f Elisaveta | 3.12.1882 | ? | | 454002:306
-        m Samuil | 3.1.1885 – 1903? | | | 454002:306 491460:562
-        f Anna | k. lapsena | | | 454002:306
-      f~ Evdokia | n. 1849 | Ivan Ivanov Hirvonen, 1838, vih. 27.8.1865 | Vihkitutkinnassa Mihailin tytär, pääkirjassa "Stepanantytär". Sotkuma 63. | 516808:61 454002:131
-    f~ Maria Petrova | n. 1827 – 1905 | Antti Pursiainen, lut., 1827 | Sotkuma 39. | 454002:304 457121:185
-  m Ivan Ivanov Pajarinen #ivani | n. 1770/75 – ennen 1837 | Maria Tuononen, n. 1803/06 | | 423532:85 423532:237 452046:51
-    f Evdokia | n. 1814/24 | ? | | 452046:51 427031:251
-    m Stefan Ivanov | n. 1816/22 – 15.3.1886 · Sotkuma | ? | | 452046:51 454002:309 452505:180
-    f Maria | n. 1827/30 | ? | | 452046:51 427031:251
-      f Evdokia | n. 1854 | | Avioton. | 452046:51
+    m Stefan (Teppana) Ivanov | n. 1783/87 · Sotkuma | ~ Ustina, Stefanovin leski, 1814 | | 423532:238@48 426219:308@73 536964:2@7-11
+      m~ Ivan Stefanov | n. 1816 | ? | | 427031:488@122 423532:394@11
+    m Daniil Ivanov #daniili | n. 1784/87 – ennen 1842 · Sotkuma | Pelagia Ivanova Piirainen, n. 1793, vih. 20.9.1825 | | 506839:24@26 423532:238@50 426219:194@74
+      m Petr Danilov #petrd | n. 1820/24 | Marfa Feodotova Pajarinen, k. 4.8.1881, vih. 20.9.1842 | Vaimo on Feodotin haarasta. | 511658:49@4-5 428816:133@23-26 454002:311@22
+        m Feodot #feodot40 | n. 1840/43 · Sotkuma 72 | Ekaterina Lavrentjeva Hartikainen, 1849, vih. 23.5.1871 | Eri mies kuin [[hovatta]]. | 517270:106@5-7 454002:311@9-12 454002:173@42-43 457121:190@8-10 460693:186@12
+          m Petr | k. lapsena | | | 454002:311@19
+          f Aleksandra | k. lapsena | | | 454002:311@20
+          f Anna | k. lapsena | | | 454002:311@21
+          f Hristina | 10.?.1872 | Antti Heikinpoika Tanskanen, lut., 1873, vih. 10.1.1897 | | 454002:311@13 529901:135@31 457121:190@11
+          f Irina (Iida) | 1874 | Antti Paavonpoika Kallinen, lut., 1883, vih. 1904 | | 454002:311@15 457121:190@14 460693:181@10-12
+          m Ivan | 1880 – 1882 | | | 454002:311@14
+          m Salomon | 27.9.1883 | ? | Siirtyi luterilaiseksi n. 1906. | 454002:311@16 484974:421@9-10 457121:190@16-17
+          f Elisaveta | 16.8.1886 | ? | Siirtyi luterilaiseksi 1910. | 454002:311@17 457121:190@18
+          m Semen | 5.9.1889 – 25.5.1892 | | | 454002:311@18
+        m Petr | n. 1846/48 | ? | | 428816:133@29 423532:394@14-15
+      f Anna | n. 1828 | Juho (Jurjö) Reijonen, lut., vih. 7.10.1851 | | 515485:61@8-9 427031:190@43
+      f Maria | n. 1831 | Matti Huttunen, lut., vih. 2.9.1856 | | 516150:16@6-8 428816:133@31
+      m~ Ivan Danilov | n. 1833 | Ekaterina Sonninen, vih. 17.8.1852 | | 515485:73@52-54 426219:194@81
+      f~ Evdokia | ? | Juhana Juuttinen, lut., vih. 24.7.1860 | Isä oli Daniil. | 516150:83@27-30
+      f~ Anna | ? | Feodor Ratilainen, vih. 26.9.1873 | Isä oli Danila; voi olla myös [[daniila]]. | 521299:66@27-32
+  m Petr Pajarinen #petrm | n. 1784 – ennen 1841 · Sotkuma | Marfa Mustonen, n. 1787 | | 418760:271@30 423532:31@109 423532:136@15-16 452046:62@53
+    m Nikita Petrov | n. 1804/07 – ennen 1861 | Evdokia Petrova ?, n. 1810 | | 423532:31@112 426219:363@87-88
+      m Petr | n. 1832 | ? | | 426219:363@90 428816:134@14-15
+      m Ivan | n. 1840 | ? | | 426219:363@91 428816:134@16
+    f Maria | n. 1818 | Grigori Timofejev Kontkanen, vih. 18.8.1835 | | 507524:44@3-5 423532:136@17
+    m~ Mihail Petrov | k. ennen 1858 | Evdokia Petrova Jolkkonen | Isännimi sopii tähän Petriin. Leski vihittiin 26.1.1858 Samuil Ahosen kanssa. | 516150:38@7
+      m~ Petr Mihailov #petrmi | n. 1834 – 18.6.1892 · Sotkuma 2, Joensuu | Eeva Loviisa Hiltunen, lut. | Pääkirjassa isännimen päällä on myöhempi huomautus, jonka voi lukea "ei Petrov?". | 454002:306@14 487788:644@20
+        m Petr | 1865 – k. lapsena | | | 454002:306@26
+        f Maria | 1.8.1868 | ? | Muutti Viipuriin tai Pietariin 1890. | 454002:306@17
+        m Konstantin #konst | 6.4.1870 · Liperi 8 | Aleksandra Ivanova Pajarinen, 1876, vih. 13.7.1903 | Vaimo on toisesta haarasta: [[aleks76]]. | 454002:306@19 457121:185@6-7 460693:181@13
+          m Ioann | 1904 | | | 457121:185@9-10 460693:181@18
+          f Marfa | 1907 – 6.10.1908 | | | 457121:185@12
+          m Petr | 6.4.1909 | | | 457121:185@14 460693:181@22
+          m Viktor | 1911 | | | 460693:181@23
+          m Arvo | 8.4.1913 | | | 460693:181@24
+        f Aleksandra | 1.3.1872 | ? | | 454002:306@20
+        m Ivan | 1.6.1874 | ? | | 454002:306@21 501338:143@24-28
+        f Ekaterina | 20.8.1876 | ? | Muutti Joensuuhun 1897. | 454002:306@22 457121:187@9
+        f Hristina | 5.1.1879 | ? | Muutti Viipuriin 1894. | 454002:306@23
+        f Elisaveta | 3.12.1882 | ? | | 454002:306@24
+        m Samuil | 3.1.1885 – 1903? | | | 454002:306@25 491460:562@25-26
+        f Anna | k. lapsena | | | 454002:306@27
+      f~ Evdokia | n. 1849 | Ivan Ivanov Hirvonen, 1838, vih. 27.8.1865 | Vihkitutkinnassa Mihailin tytär, pääkirjassa "Stepanantytär". Sotkuma 63. | 516808:61@5-7 454002:131@7-8
+    f~ Maria Petrova | n. 1827 – 1905 | Antti Pursiainen, lut., 1827 | Sotkuma 39. | 454002:304@28-29 457121:185@25
+  m Ivan Ivanov Pajarinen #ivani | n. 1770/75 – ennen 1837 | Maria Tuononen, n. 1803/06 | | 423532:85@118 423532:237@81-82 452046:51@11
+    f Evdokia | n. 1814/24 | ? | | 452046:51@14 427031:251@18
+    m Stefan Ivanov | n. 1816/22 – 15.3.1886 · Sotkuma | ? | | 452046:51@12 454002:309@9 452505:180@43-44
+    f Maria | n. 1827/30 | ? | | 452046:51@13 427031:251@19
+      f Evdokia | n. 1854 | | Avioton. | 452046:51@14
   m Ivan Pajarinen ? #ivann | ? | ? | Tunnetaan vain Nikitan isännimestä. |
-    m Nikita Ivanov #nikita | n. 1799/1803 · Polvijärvi | Paraskeva Ivanova Hopponen, n. 1810/14, vih. 3.2.1831 | Kirjoissa on rinnakkain elossa oleva Nikita Ivanov ja kuolleen Nikitan leski Paraskeva Hopponen: heitä voi olla kaksi. | 506839:108 426219:113 427031:371 423532:388 423532:395 452046:51
-      f Maria | n. 1834/37 | ? | | 452046:51 427031:371
-      f Anna | n. 1833/41 | Feodor Feodorov Piirainen, vih. 4.2.1859 | | 516150:54 452046:51 423532:388
-      f Evdokia | n. 1840/43 | ? | | 426219:251 423532:388
-      m Ivan | n. 1839/41 – ? | | | 427031:371
+    m Nikita Ivanov #nikita | n. 1799/1803 · Polvijärvi | Paraskeva Ivanova Hopponen, n. 1810/14, vih. 3.2.1831 | Kirjoissa on rinnakkain elossa oleva Nikita Ivanov ja kuolleen Nikitan leski Paraskeva Hopponen: heitä voi olla kaksi. | 506839:108@5 426219:113@31 427031:371@24 423532:388@16-17 423532:395@63 452046:51@35
+      f Maria | n. 1834/37 | ? | | 452046:51@36 427031:371@29
+      f Anna | n. 1833/41 | Feodor Feodorov Piirainen, vih. 4.2.1859 | | 516150:54@26-29 452046:51@37 423532:388@21-22
+      f Evdokia | n. 1840/43 | ? | | 426219:251@99 423532:388@18
+      m Ivan | n. 1839/41 – ? | | | 427031:371@30
   m Andrei Pajarinen ? #andreik | ? | ? | Tunnetaan vain Ivanin isännimestä. |
-    m Ivan Andrejev #ivanak | n. 1829 – ennen 1871 · Kuorevaara | Maria Vasiljeva Naumanen, n. 1831, vih. 20.4.1852 | Voi olla Andrei Danilovin poika, mutta kirjoissa on kaksi Ivan Andrejevia. Leski vihittiin 22.8.1871 Samuil Mutasen kanssa. Pääkirja kutsuu leskeä Maria Hirvoseksi, luultavasti virheellisesti. | 515485:71 427031:435 423532:397 454002:303 517270:113
-      f Anna | n. 1854 – ? | ? | | 423532:397 454002:303
-      m Petr | n. 1856 | ? | | 427031:435 428816:136
-      f Ekaterina | n. 1857 | ? | | 454002:302 457121:183
-      f Maria | n. 1861 | ? | | 423532:397
-      m Semen | n. 1863 | ? | | 423532:397
-      f~ Ekaterina / Evdokia | n. 1862 | Samuil Mertanen (?) | Pääkirjan merkintä on epäselvä. | 454002:302
+    m Ivan Andrejev #ivanak | n. 1829 – ennen 1871 · Kuorevaara | Maria Vasiljeva Naumanen, n. 1831, vih. 20.4.1852 | Voi olla Andrei Danilovin poika, mutta kirjoissa on kaksi Ivan Andrejevia. Leski vihittiin 22.8.1871 Samuil Mutasen kanssa. Pääkirja kutsuu leskeä Maria Hirvoseksi, luultavasti virheellisesti. | 515485:71@5-8 427031:435@82-83 423532:397@22-23 454002:303@38 517270:113@6
+      f Anna | n. 1854 – ? | ? | | 423532:397@24 454002:303@11
+      m Petr | n. 1856 | ? | | 427031:435@84 428816:136@43
+      f Ekaterina | n. 1857 | ? | | 454002:302@20 457121:183@15
+      f Maria | n. 1861 | ? | | 423532:397@27
+      m Semen | n. 1863 | ? | | 423532:397@28
+      f~ Ekaterina / Evdokia | n. 1862 | Samuil Mertanen (?) | Pääkirjan merkintä on epäselvä. | 454002:302@15
   m Petr Pajarinen ? #petrv | mainittu 1812 | ? | |
-    f Maria | ? | Nikita Vasiljev Surakka (Tsurakka), vih. 11.2.1812 | Pääkirjassa Nikita Surakan vaimo Maria Pajarinen. | 506242:27 452046:11
-  m Arhip Pajarinen | k. ennen 1828 · Polvijärvi | Anastasia Makofejeff, n. 1773 | | 418760:34 426219:201
-    m Petr | n. 1813 | ? | | 418760:34
+    f Maria | ? | Nikita Vasiljev Surakka (Tsurakka), vih. 11.2.1812 | Pääkirjassa Nikita Surakan vaimo Maria Pajarinen. | 506242:27@5-7 452046:11@48-49
+  m Arhip Pajarinen | k. ennen 1828 · Polvijärvi | Anastasia Makofejeff, n. 1773 | | 418760:34@20-21 426219:201@103
+    m Petr | n. 1813 | ? | | 418760:34@22
   m Vasili Pajarinen ? | ? | ? | Tunnetaan vain isännimestä. |
-    m Vasili Vasiljev | n. 1804 · Kontiolahti | Ekaterina Ivanova, n. 1806 | | 428816:114 423532:372
-      m Vasili | n. 1829 | ? | | 428816:114 423532:372
-      f Maria | n. 1833 | ? | | 428816:114 423532:372
-  m Stefan Pajarinen | k. ennen 1844 · Kontiolahti | ? | | 426219:412 427031:240
-    m Semen / Stefan | n. 1832/35 – ennen 1861 | | Hukkui. Nimi vaihtelee luetteloissa. | 427031:240 428816:114
-    f Ekaterina | n. 1835/38 | ? | | 426219:412 428816:114
-  m Jakov Pajarinen | n. 1774 | Maria Ivanova, n. 1770/76 | Vuosien 1811 ja 1817 luettelot. Voi olla sama kuin jokin muu Jakov. | 418760:281 418760:338
-    m Grigori | n. 1791 | ? | | 418760:338
-    m Feodor | n. 1802 | ? | | 418760:338
-    m Vasili | n. 1804 | ? | | 418760:281
-    f Maria | ? | ? | | 418760:281
-  m Jakov Pajarinen | n. 1750 | Matrena Tihpanen (?), n. 1750 | Mainittu n. 1827, 77-vuotiaana. | 418760:28
-    f Maria | n. 1810 | ? | | 418760:28
-  m Ivan Pajarinen | k. ennen 1827 | ? | | 418760:32 418760:77
-    m Grigori | n. 1814 | ? | | 418760:32
-    f Maria | n. 1814 | ? | | 418760:32
+    m Vasili Vasiljev | n. 1804 · Kontiolahti | Ekaterina Ivanova, n. 1806 | | 428816:114@89 423532:372@20-21
+      m Vasili | n. 1829 | ? | | 428816:114@93 423532:372@22
+      f Maria | n. 1833 | ? | | 428816:114@94 423532:372@23
+  m Stefan Pajarinen | k. ennen 1844 · Kontiolahti | ? | | 426219:412@61 427031:240@107
+    m Semen / Stefan | n. 1832/35 – ennen 1861 | | Hukkui. Nimi vaihtelee luetteloissa. | 427031:240@108 428816:114@99-100
+    f Ekaterina | n. 1835/38 | ? | | 426219:412@63 428816:114@101
+  m Jakov Pajarinen | n. 1774 | Maria Ivanova, n. 1770/76 | Vuosien 1811 ja 1817 luettelot. Voi olla sama kuin jokin muu Jakov. | 418760:281@115-116 418760:338@65-66
+    m Grigori | n. 1791 | ? | | 418760:338@67
+    m Feodor | n. 1802 | ? | | 418760:338@68
+    m Vasili | n. 1804 | ? | | 418760:281@120
+    f Maria | ? | ? | | 418760:281@122
+  m Jakov Pajarinen | n. 1750 | Matrena Tihpanen (?), n. 1750 | Mainittu n. 1827, 77-vuotiaana. | 418760:28@74
+    f Maria | n. 1810 | ? | | 418760:28@78
+  m Ivan Pajarinen | k. ennen 1827 | ? | | 418760:32@34 418760:77@88
+    m Grigori | n. 1814 | ? | | 418760:32@36
+    f Maria | n. 1814 | ? | | 418760:32@37
   u ? Isä Ivan, perhe tuntematon #ivantyt | | | Ivanin tyttäriä, joiden isää ei voi erottaa muista Ivaneista. |
-    f~ Evdokia Ivanova | ? | Jegor Lazarev, vih. 3.10.1837 | | 507524:66
-    f~ Anna Ivanova | ? | Petr Petrov Jolkkonen, vih. 7.2.1843 | | 511658:57
-    f~ Anna Ivanova | n. 1826 – 1890 | Mihail Mihailov Kuikka, vih. 10.9.1848 | Sotkuma 10. | 515485:17 454002:98 452046:48
-    f~ Maria Ivanova | ? | Petr Markov Hirvonen (tai Mark Petrov), vih. 30.7.1850 | | 515485:50
-    f~ Maria Ivanova | n. 1826 – 1.5.1868 | Petr Jegorov Hartikainen, vih. 28.9.1852 | Sotkuma 87. | 515485:77 454002:149
-    f~ Evdokia Ivanova | ? | Ivan Pavlov Sinkkonen, vih. 26.7.1853 | | 515485:91
-    f~ Maria Ivanova | n. 1848 | 1) Juhana Halonen, lut., k. 1890, vih. 22.9.1874; 2) Petr Jakovlev Makofejeff, vih. 29.7.1890 | | 521299:143 525996:90 454002:304 454002:425 537433:18
-    f~ Maria Ivanova | n. 1851 – 16.4.1906 | Antti Savolainen, lut., 1848, vih. 23.10.1874 | Marianvaara. | 523602:9 454002:304 457121:185
-    f~ Anna Ivanova | n. 1850 – 1907? | Juhana Pietarinen, lut., 1845, vih. 6.6.1875 | | 523602:37 454002:300 457121:182
+    f~ Evdokia Ivanova | ? | Jegor Lazarev, vih. 3.10.1837 | | 507524:66@25-27
+    f~ Anna Ivanova | ? | Petr Petrov Jolkkonen, vih. 7.2.1843 | | 511658:57@5-6
+    f~ Anna Ivanova | n. 1826 – 1890 | Mihail Mihailov Kuikka, vih. 10.9.1848 | Sotkuma 10. | 515485:17@5-7 454002:98@9 452046:48@10-11
+    f~ Maria Ivanova | ? | Petr Markov Hirvonen (tai Mark Petrov), vih. 30.7.1850 | | 515485:50@6-9
+    f~ Maria Ivanova | n. 1826 – 1.5.1868 | Petr Jegorov Hartikainen, vih. 28.9.1852 | Sotkuma 87. | 515485:77@37-40 454002:149@11
+    f~ Evdokia Ivanova | ? | Ivan Pavlov Sinkkonen, vih. 26.7.1853 | | 515485:91@30-31
+    f~ Maria Ivanova | n. 1848 | 1) Juhana Halonen, lut., k. 1890, vih. 22.9.1874; 2) Petr Jakovlev Makofejeff, vih. 29.7.1890 | | 521299:143@35-38 525996:90@30-33 454002:304@8-10 454002:425@12 537433:18@7-10
+    f~ Maria Ivanova | n. 1851 – 16.4.1906 | Antti Savolainen, lut., 1848, vih. 23.10.1874 | Marianvaara. | 523602:9@35-41 454002:304@20-21 457121:185@23-24
+    f~ Anna Ivanova | n. 1850 – 1907? | Juhana Pietarinen, lut., 1845, vih. 6.6.1875 | | 523602:37@35-43 454002:300@8 457121:182@14-15
   u ? Isä Semen, perhe tuntematon #sementyt | | | |
-    f~ Ekaterina Semenova | ? | Semen Arhipov Panhelainen, vih. 20.10.1874 | | 523602:8 454002:466
-    f~ Maria Semenova | n. 1856 | Mihail (Mikko) Karvinen, lut., vih. 24.8.1875 | Joensuu. | 523602:55 454002:22 454002:304
+    f~ Ekaterina Semenova | ? | Semen Arhipov Panhelainen, vih. 20.10.1874 | | 523602:8@33-38 454002:466@21-22
+    f~ Maria Semenova | n. 1856 | Mihail (Mikko) Karvinen, lut., vih. 24.8.1875 | Joensuu. | 523602:55@37-43 454002:22@24-25 454002:304@30-31
   u ? Vanhemmat tuntemattomat #muut | | | Pajarisiksi mainittuja, joista kirjat eivät kerro isää. |
-    f~ Evdokia | n. 1771 | Semen Hirvonen, k. ennen 1845 | | 452046:53 423532:237
-    f~ Irina | ? | Dmitri Ignatjev, sitten Samuil Piirainen, vih. 18.7.1815 | | 506534:15
-    f~ Anna | n. 1799 | Ilja Piirainen, n. 1796 | | 452046:47
-    f~ Marfa | n. 1804/06 | Petr Tuononen (?) | | 452046:61 427031:186
-    f~ Anna | ? | 1) Aleksei Hartikainen; 2) Vasili Vasiljev Kuronen, vih. 6.2.1870 | | 517270:62
+    f~ Evdokia | n. 1771 | Semen Hirvonen, k. ennen 1845 | | 452046:53@48 423532:237@33-34
+    f~ Irina | ? | Dmitri Ignatjev, sitten Samuil Piirainen, vih. 18.7.1815 | | 506534:15@5
+    f~ Anna | n. 1799 | Ilja Piirainen, n. 1796 | | 452046:47@34-35
+    f~ Marfa | n. 1804/06 | Petr Tuononen (?) | | 452046:61@72 427031:186@38
+    f~ Anna | ? | 1) Aleksei Hartikainen; 2) Vasili Vasiljev Kuronen, vih. 6.2.1870 | | 517270:62@5-7
 </script>
 <script>
 "use strict";
@@ -578,15 +599,22 @@ const FILES = new Map(`
 537433 18:9177161208 110:9177161484 140:9177161574 180:9177161694 489:9177162621 559:9177162831 575:9177162879
 `.trim().split("\n").flatMap(l => { const [b, ...ps] = l.split(" "); return ps.map(s => { const [p, id] = s.split(":"); return [`${b}:${p}`, id]; }); }));
 function book(ref) {
-  const [b, p] = ref.split(":"), dir = SERIES.find(([lo, hi]) => +b >= lo && +b <= hi)[2];
-  return { id: "1298" + b, p: +p, name: NAMES[b] ?? (dir === C ? "Metrikka" : dir === J ? "Vihkitutkinta" : "Muuttaneet"),
-           url: `https://astia.narc.fi/uusiastia/viewer/?fileId=${FILES.get(ref)}&amp;aineistoId=1298${b}` };
+  const [at, lines] = ref.split("@"), [b, p] = at.split(":"), dir = SERIES.find(([lo, hi]) => +b >= lo && +b <= hi)[2];
+  return { id: "1298" + b, p: +p, dir, lines: lines ? [lines] : [], name: NAMES[b] ?? (dir === C ? "Metrikka" : dir === J ? "Vihkitutkinta" : "Muuttaneet"),
+           url: `https://astia.narc.fi/uusiastia/viewer/?fileId=${FILES.get(at)}&amp;aineistoId=1298${b}` };
 }
-const source = ref => { const s = book(ref); return `<li><a href="${s.url}" target="_blank">${s.name}</a> <span class="mute">${s.id}, s. ${s.p}</span></li>`; };
-// the sources a book at a time, in the order of the books' ids (the archive's series), each page a link
+// a source's two links: the page's text beside its scan in the text viewer of index.html, the lines and names highlighted, and the scan in Astia
+const links = (s, names = "") => `<a href="index.html?${esc(new URLSearchParams({ teksti: `${s.dir}/${s.id}/ocr-pass-1`, sivu: s.p, ...(s.lines.length ? { rivit: s.lines.join(",") } : {}), nimet: (names + " Pajarinen").trim() }).toString())}" target="_blank">teksti ja kuva</a> · <a href="${s.url}" target="_blank">Astia</a>`;
+const source = (ref, names) => { const s = book(ref); return `<li>${s.name} <span class="mute">${s.id}, s. ${s.p}</span> – ${links(s, names)}</li>`; };
+// the sources a book at a time, in the order of the books' ids (the archive's series), each page with its links, everyone's lines on it highlighted
 function bookList(refs) {
-  const books = Map.groupBy([...new Set(refs)].map(book).sort((a, b) => a.id - b.id || a.p - b.p), s => s.id);
-  return [...books.values()].map(ps => `<li><b>${ps[0].name}</b> <span class="mute">${ps[0].id}</span>, s. ${ps.map(s => `<a href="${s.url}" target="_blank">${s.p}</a>`).join(", ")}</li>`).join("");
+  const pages = new Map();
+  for (const s of [...new Set(refs)].map(book)) {
+    const k = s.id + ":" + s.p;
+    if (pages.has(k)) pages.get(k).lines.push(...s.lines); else pages.set(k, s);
+  }
+  const books = Map.groupBy([...pages.values()].sort((a, b) => a.id - b.id || a.p - b.p), s => s.id);
+  return [...books.values()].map(ps => `<li><b>${ps[0].name}</b> <span class="mute">${ps[0].id}</span><div class="pages">${ps.map(s => `<span>s. ${s.p}: ${links({ ...s, lines: [...new Set(s.lines)] })}</span>`).join(" ")}</div></li>`).join("");
 }
 
 // ---- the data lines to persons
@@ -639,7 +667,7 @@ function show(p) {
     row("Vanhempi", p.parent && link(p.parent) + (p.guess ? ` <span class="t u">epävarma</span>` : "")) +
     row(p.spouses.length > 1 ? "Puolisot" : "Puoliso", list(p.spouses.map(s => `<li>${s === "?" ? "? (ei tiedossa)" : esc(spouse(s))}</li>`))) +
     row(p.g === "u" ? "Henkilöt" : "Lapset", list(p.kids.map(k => `<li>${link(k)}</li>`))) +
-    row("Lähteet", list(p.refs.map(source))) + `</table>` + (note ? `<p class="note">${note}</p>` : "");
+    row("Lähteet", list(p.refs.map(r => source(r, p.name.replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim())))) + `</table>` + (note ? `<p class="note">${note}</p>` : "");
   d.querySelector(".x").onclick = () => d.close();
   for (const b of d.querySelectorAll("[data-go]")) b.onclick = () => { d.close(); goTo(P[b.dataset.go]); show(P[b.dataset.go]); };
   if (!d.open) d.showModal();
@@ -651,7 +679,7 @@ $("tree").append(draw(P[0]));
 const born = p => /^(k\.|\?|mainittu|\d+-luku)/.test(p.life) ? null : +p.life.split(/ – | · /)[0].match(/\d{4}/)?.[0] || +p.life.match(/^\d.*? – .*?(\d{4})/)?.[1] || null;
 const years = i => { const ys = P.filter(p => p.gen && p.depth === i).map(born).filter(Boolean); return `s. ${Math.min(...ys)}–${Math.max(...ys)}`; };
 const people = P.filter(p => p.g !== "u" && !isGap(p));
-$("gens").innerHTML = Array.from({ length: COLS }, (_, i) => `<span>${i ? i + ". sukupolvi" : "?"}<small>${i ? `${years(i)} · ${people.filter(p => p.gen && p.depth === i).length} hlö` : "ennen vuotta 1750"}</small></span>`).join("");
+$("gens").innerHTML = `<div>${Array.from({ length: COLS }, (_, i) => `<span>${i ? i + ". sukupolvi" : "?"}<small>${i ? `${years(i)} · ${people.filter(p => p.gen && p.depth === i).length} hlö` : "ennen vuotta 1750"}</small></span>`).join("")}</div>`;
 const TINT = i => i % 2 ? "#f3f4f6" : "#fff";                     // every other column shaded
 let BOX;
 function fit() {                                                // the columns share the page's width, but stay wide enough to read
@@ -665,8 +693,7 @@ fit(); onresize = fit;
 // ---- the text
 $("count").textContent = people.length; $("nogen").textContent = people.filter(p => !p.gen).length;
 $("books").innerHTML = bookList(P.flatMap(p => p.refs));
-$("rest").innerHTML = bookList(`437915:67 452046:16 452046:44 452046:45 452046:54 452046:63 452046:64 452046:68 452046:69 452046:70 452046:76
-  454002:116 454002:307 454002:340 454002:486 454002:491 454002:495 454002:595`.split(/\s+/));
+$("rest").innerHTML = bookList(`437915:67@10,31 452046:16@51 452046:44 452046:45 452046:54@57 452046:63@67,71 452046:64@5 452046:68 452046:69@22 452046:70 452046:76 454002:116@21 454002:307@5 454002:340@32 454002:486 454002:491@17 454002:495 454002:595@33`.split(/\s+/));
 </script>
 </body>
 </html>

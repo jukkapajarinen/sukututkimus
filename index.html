@@ -1992,6 +1992,7 @@ function viewerUrls(book) {
 }
 
 // ---------------------------------------------------------------- text viewer: ?teksti=<dir>/<book>/<file>&sivu=N&kohta=<line>
+// or &rivit=9-18,42 (the lines by number, from 1: the family tree pages link so)
 
 // Words of the registers, Russian (old spelling, folded by ruKey) -> Finnish. A word-for-word reading, not a translation.
 const RU_FI = {
@@ -2076,7 +2077,7 @@ async function viewer(u) {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;     // a new tab: the link itself
     let from = null;
     try { from = new URL(document.referrer); } catch {}
-    if (from && from.origin === location.origin && from.pathname === location.pathname && history.length > 1) { e.preventDefault(); history.back(); }
+    if (from && from.origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); }
   });
   if (!/^[^/.][^/]*\/\d+\/ocr-pass-\d+$/u.test(file)) { main.innerHTML = `<p class="mt-6">Tuntematon tiedosto.</p>`; return; }
   const [dir, book, name] = file.split("/");
@@ -2087,6 +2088,10 @@ async function viewer(u) {
   if (!json) { main.innerHTML = `<p class="mt-6">Tiedostoa ${esc(file)} ei löytynyt.</p>`; return; }
   const { pages, boxes: boxPages } = readOcr(json), numbers = [...pages.keys()];   // the text, and where its lines are on the scan
   const kohta = (u.get("kohta") || "").trim();
+  const rivit = new Set((u.get("rivit") || "").split(",").filter(r => /^\d+(-\d+)?$/.test(r)).flatMap(r => {
+    const [a, b = a] = r.split("-").map(Number);
+    return Array.from({ length: Math.max(0, Math.min(b - a + 1, 500)) }, (_, i) => a + i - 1);
+  }));
   let page = +(u.get("nyt") || u.get("sivu") || numbers[0]);       // nyt: the page moved to; sivu: the one linked
   const kind = bookName(dir);
   const linked = +(u.get("sivu") || numbers[0]);
@@ -2111,6 +2116,7 @@ async function viewer(u) {
   const markNames = l => l.split(/(\p{L}+)/u).map((x, j) => j % 2 && isName(x) ? `<mark>${esc(x)}</mark>` : esc(x)).join("");
   /** the lines of the page that are the one linked to: the same line, or the one sharing most of its words */
   function marked(lines) {
+    if (rivit.size) return new Set([...rivit].filter(i => lines[i]?.trim()));
     if (!kohta) return new Set();
     const k = norm(kohta), out = new Set();
     lines.forEach((l, i) => { const n = norm(l); if (n && (n === k || (n.length > 8 && (k.includes(n) || n.includes(k))))) out.add(i); });
@@ -2159,7 +2165,7 @@ async function viewer(u) {
               <input id="pageno" type="number" inputmode="numeric" min="${numbers[0]}" max="${last}" value="${n}" class="w-20 rounded bg-white border border-gray-300 px-2 py-1"></form>
             ${btn(numbers[i + 1], "Seuraava sivu ›", "Seuraava sivu (nuoli oikealle)")}
           </div>
-          ${!here && kohta ? `<button data-go="${linked}" class="rounded border border-yellow-500 bg-yellow-100 px-3 py-1 hover:bg-yellow-200">Linkitetty rivi (s. ${linked})</button>` : ""}
+          ${!here && (kohta || rivit.size) ? `<button data-go="${linked}" class="rounded border border-yellow-500 bg-yellow-100 px-3 py-1 hover:bg-yellow-200">Linkitetty rivi (s. ${linked})</button>` : ""}
           <span class="hidden flex-1 sm:block"></span>
           <a class="rounded border border-gray-300 bg-white px-3 py-1 text-blue-700 hover:bg-gray-100" href="${esc(scans[n - 1]?.view || ASTIA + "kortti_aineisto.html?id=" + book)}" target="_blank"
              title="${scans[n - 1] ? "Sivun kuva Astiassa" : "Kirja Astiassa (sivun kuvaa ei tiedetä)"}">Skannaus Astiassa${EXT}</a>
