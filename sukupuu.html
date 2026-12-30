@@ -5,15 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jukka Pajarisen isoisoisän ortodoksinen sukupuu – Taipaleen ortodoksisen seurakunnan kirjoista</title>
 <style>
-  :root { --ink:#1f2937; --mute:#6b7280; --line:#e5e7eb; --m:#166534; --f:#9d174d; --bg:#fafaf7; }
+  /* the colours, borders and shapes of index.html */
+  :root { --ink:#111827; --mute:#6b7280; --edge:#e5e7eb; --line:#cbd5e1; --m:#15803d; --f:#db2777; --bg:#fff; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:1100px; margin:0 auto; padding:1.5rem 1rem 4rem; }
-  h1 { font-size:1.7rem; margin:.2rem 0; } h2 { margin:2.2rem 0 .8rem; font-size:1.25rem; border-bottom:2px solid var(--line); padding-bottom:.3rem; }
+  main { padding:.75rem 1rem 4rem; } main > p, main > ul { max-width:68rem; }
+  .titlebar { background:#1f2937; color:#fff; padding:.75rem 1rem; font-size:16px; line-height:1.5; }
+  .titlebar h1 { font-size:1.125rem; line-height:1.75rem; font-weight:600; margin:0; }
+  .titlebar p { margin:0; font-size:.875rem; line-height:1.25rem; color:#cbd5e1; } .titlebar a { color:inherit; text-decoration:underline; }
+  h2 { margin:2rem 0 .6rem; font-size:1.125rem; font-weight:600; }
   h3 { margin:0 0 .2rem; font-size:1.08rem; }
-  .lead { color:var(--mute); margin:.2rem 0 1rem; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:1rem 1.1rem; margin:.8rem 0; scroll-margin-top:1rem; }
-  .card:target { outline:3px solid #fde68a; }
+  .lead { color:#4b5563; margin:.2rem 0 1rem; }
+  .card { background:#fff; border:2px solid var(--line); border-radius:.375rem; padding:1rem 1.1rem; margin:.8rem 0; scroll-margin-top:1rem; }
+  .card:target { border-color:#ca8a04; }
   .sub { color:var(--mute); margin:0 0 .6rem; font-size:.92rem; }
   .facts { border-collapse:collapse; width:100%; }
   .facts th { text-align:left; vertical-align:top; width:12rem; padding:.35rem .8rem .35rem 0; color:#374151; font-weight:600; }
@@ -21,34 +25,38 @@
   .kids { margin:0; padding-left:1.1rem; } .kids li { margin:.15rem 0; }
   .note { margin:.7rem 0 0; color:#4b5563; font-size:.93rem; }
   .ref { font-size:.78em; vertical-align:super; text-decoration:none; color:#1d4ed8; margin-left:1px; }
-  .t { font-size:.72em; padding:.05rem .4rem; border-radius:999px; white-space:nowrap; vertical-align:1px; }
+  .t { font-size:.72em; padding:.05rem .4rem; border-radius:.25rem; white-space:nowrap; vertical-align:1px; }
   .t.v { background:#dcfce7; color:#166534; } .t.p { background:#e0f2fe; color:#075985; }
   .t.u { background:#fef3c7; color:#92400e; } .t.b { background:#f3e8ff; color:#6b21a8; }
-  .chain { background:#fff; border:1px solid var(--line); border-radius:10px; padding:1rem .5rem; overflow-x:auto;
-            width:calc(100vw - 2rem); margin-left:calc(50% - 50vw + 1rem); }
+  .chain { border:solid var(--edge); border-width:1px 0; padding:1rem .5rem; margin:.75rem -1rem; overflow-x:auto; }
   .chain .box { min-width:0; padding:.3rem .55rem; font-size:.86rem; line-height:1.3; } .chain .box span { font-size:.76rem; }
   .canvas { position:relative; width:max-content; min-width:100%; padding-left:2rem; }
   #lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
-  #lines path { fill:none; stroke:#94a3b8; stroke-width:1.6; } #lines path.m { stroke:#c084fc; stroke-width:2.2; }
+  #lines path { fill:none; stroke:#cbd5e1; stroke-width:2; } #lines path.m { stroke:#9ca3af; stroke-width:2; }
   .gen { display:flex; align-items:center; justify-content:center; gap:.9rem; position:relative; margin-bottom:2.6rem; }
   .gen:last-child { margin-bottom:0; }
   .lbl { position:absolute; left:-2rem; color:#9ca3af; font-weight:700; }
-  .box { position:relative; z-index:1; display:flex; flex-direction:column; text-decoration:none; color:var(--ink); border:1px solid #bbf7d0; border-left:4px solid var(--m);
-          background:#f0fdf4; border-radius:8px; padding:.4rem .7rem; min-width:9rem; }
-  .box.f { border-color:#fbcfe8; border-left-color:var(--f); background:#fdf2f8; }
-  .box.me { box-shadow:0 0 0 3px #fde68a; } .box.x { border-style:dashed; background:#fafafa; border-left-color:#9ca3af; }
-  .box span { font-size:.82rem; color:var(--mute); } .box:hover { filter:brightness(.97); }
+  .box { position:relative; z-index:1; display:flex; flex-direction:column; text-decoration:none; color:var(--ink); border:2px solid var(--line);
+          background:#fff; border-radius:.375rem; padding:.4rem .7rem; min-width:9rem; }
+  .box b { font-weight:600; color:var(--m); } .box.f b { color:var(--f); }
+  .box.me { background:#fef9c3; border-color:#ca8a04; } .box.x { border-style:dashed; } .box.x b { color:#4b5563; }
+  .box span { font-size:.82rem; color:var(--mute); } a.box:hover { background:#eff6ff; } a.box.me:hover { background:#fef9c3; }
   .gap { width:2.5rem; } .box.sib { min-width:7rem; opacity:.9; }
   .legend span { margin-right:.4rem; }
   .more { color:var(--mute); font-weight:700; font-size:1.2rem; }   /* siblings not drawn */
-  ol.refs { font-size:.9rem; padding-left:1.6rem; } ol.refs li { margin:.35rem 0; scroll-margin-top:1rem; } ol.refs li:target { background:#fef9c3; }
-  a { color:#1d4ed8; }
+  ol.refs { font-size:.9rem; margin:.5rem -1rem; padding:0; border:solid var(--edge); border-width:1px 0; list-style-position:inside; } ol.refs li { padding:.45rem 1rem; scroll-margin-top:1rem; }
+  ol.refs li + li { border-top:1px solid var(--edge); } ol.refs li:nth-child(even) { background:#f3f4f6; } ol.refs li:target { background:#fef9c3; }
+  a { color:#1d4ed8; text-decoration:none; } a:hover { text-decoration:underline; } .box:hover { text-decoration:none; }
   @media (max-width:640px) { .facts th { width:auto; display:block; padding-bottom:0; } .facts td { display:block; } }
   @media print { body { background:#fff; } .card { break-inside:avoid; } a { color:inherit; } }
 </style>
 </head>
-<body><main>
+<body>
+<div class="titlebar">
 <h1>Jukka Pajarisen isoisoisän ortodoksinen sukupuu</h1>
+<p>Lähde: Taipaleen ortodoksisen seurakunnan kirkonkirjat, Kansallisarkisto, <a href="https://astia.narc.fi/" target="_blank">Astia-palvelu</a></p>
+</div>
+<main>
 <p class="lead">Pekka Pajarinen (s. 1874), hänen isänsä Jaakko Pajarinen ja esivanhemmat niin pitkälle kuin Taipaleen ortodoksisen seurakunnan kirjat (1806–1919) kertovat.
 Jokaisen tiedon perässä on lähde [n], ja sen kautta pääsee sivun tekstiin ja skannattuun kuvaan.</p>
 <p class="legend"><span class="t v" title="Luettu skannatusta kuvasta">varma</span> luettu skannatusta kuvasta · <span class="t p" title="Kirjoista, mutta tekstintunnistuksen tai iän perusteella">todennäköinen</span> kirjoista, iän tai tekstintunnistuksen perusteella · <span class="t u" title="Vain osittain kirjoista tai ristiriitainen">epävarma</span> epävarma</p>
