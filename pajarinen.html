@@ -7,28 +7,24 @@
 <style>
   :root { --ink:#1f2937; --mute:#6b7280; --line:#94a3b8; --m:#166534; --f:#9d174d; --bg:#fafaf7; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:1rem; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  h1 { font-size:1.5rem; margin:0 0 1rem; }
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  h1 { font-size:1.5rem; margin:0; padding:.5rem 1rem; }
+  #scroll { flex:1; min-height:0; overflow:auto; }
   p { margin:.4rem 0; } a { color:#1d4ed8; } .mute { color:var(--mute); }
-  /* the tree: a parent above its children, which stand side by side (.row) if they fit the page, else below each other (.col).
-     Every line runs 16px from the left edge of the parent's box. */
-  .kids { position:relative; }
-  .row { display:flex; gap:24px; padding-top:28px; }
-  .row::before { content:""; position:absolute; left:16px; top:0; height:14px; border-left:2px solid var(--line); }
-  .row > .p { position:relative; flex:none; }
-  .row > .p::before { content:""; position:absolute; left:16px; top:-14px; height:14px; border-left:2px solid var(--line); }
-  .row > .p::after { content:""; position:absolute; left:-24px; width:42px; top:-14px; border-top:2px solid var(--line); }
-  .row > .p:first-child::after { display:none; }
-  .row > .p:not(:last-child) > .bar { position:absolute; left:16px; right:0; top:-14px; border-top:2px solid var(--line); }
-  .col { --back:calc(16px - var(--in)); padding-left:var(--in); }
-  .col > .p { position:relative; padding-top:10px; }
-  .col > .p::before { content:""; position:absolute; left:var(--back); top:0; bottom:0; border-left:2px solid var(--line); }
-  .col > .p:last-child::before { bottom:auto; height:32px; }
-  .col > .p::after { content:""; position:absolute; left:var(--back); top:30px; width:calc(var(--in) - 16px); border-top:2px solid var(--line); }
-  .row > .guess::before { border-left:3px dashed #d97706; } .col > .guess::after { border-top:3px dashed #d97706; }
-  #tree > .p > .kids > .p { padding-top:44px; }
-  #tree > .p > .kids > .p:last-child::before { height:66px; } #tree > .p > .kids > .p::after { top:64px; }
-  .box { position:relative; z-index:1; display:block; width:var(--box); min-height:44px; text-align:left; font:inherit; line-height:1.35; color:var(--ink); cursor:pointer;
+  /* the tree: a column for each generation, a parent level with the first child. Lines run 24px below the top of a person's part. */
+  #gens, #tree { width:max-content; min-width:100%; padding:.5rem 1rem; }
+  #gens { position:sticky; top:0; z-index:3; display:flex; gap:var(--gap); background:#374151; color:#fff; font-weight:600; }
+  #gens span { flex:none; width:var(--box); padding-left:.6rem; }
+  .p { position:relative; display:flex; align-items:flex-start; padding-top:6px; }
+  .kids { position:relative; margin-top:-6px; padding-left:var(--gap); }
+  .kids::before { content:""; position:absolute; left:0; top:27px; width:calc(var(--gap) / 2); border-top:2px solid var(--line); }
+  .kids > .p::before { content:""; position:absolute; left:calc(var(--gap) / -2); top:27px; width:calc(var(--gap) / 2); border-top:2px solid var(--line); }
+  .kids > .p::after { content:""; position:absolute; left:calc(var(--gap) / -2); top:0; bottom:0; border-left:2px solid var(--line); }
+  .kids > .p:first-child::after { top:27px; } .kids > .p:last-child::after { bottom:auto; height:28px; }
+  .kids > .p:only-child::after { display:none; }
+  .kids > .guess::before { border-top:3px dashed #d97706; }
+  #tree > .p > .kids > .p { padding-bottom:28px; }
+  .box { position:relative; z-index:1; display:block; flex:none; width:var(--box); min-height:44px; text-align:left; font:inherit; line-height:1.35; color:var(--ink); cursor:pointer;
          border:1px solid #cbd5e1; border-left:5px solid #9ca3af; border-radius:8px; background:#fff; padding:.4rem .6rem; }
   .box b, .box span { display:block; } .box b { font-size:1.05rem; } .box span { font-size:.9rem; color:#374151; }
   .box .gen { font-size:.78rem; font-weight:600; color:#92400e; }
@@ -43,11 +39,12 @@
   dialog .x { position:absolute; right:.8rem; top:.7rem; font:inherit; border:0; background:none; font-size:1.3rem; cursor:pointer; }
   .warn { background:#fef3c7; border-radius:6px; padding:.2rem .5rem; }
   .lnk { font:inherit; border:0; padding:0; background:none; color:#1d4ed8; text-decoration:underline; cursor:pointer; text-align:left; }
+  @media print { body { display:block; height:auto; } #scroll { overflow:visible; } }
 </style>
 </head>
 <body>
 <h1>Pajaristen sukupuu</h1>
-<div id="tree"></div>
+<div id="scroll"><div id="gens"></div><div id="tree"></div></div>
 <dialog id="dlg"></dialog>
 
 <!-- The data. One person per line, two spaces deeper than the parent.
@@ -525,30 +522,18 @@ const isGap = p => p.name.includes("?") && !p.name.includes("(");
 function box(p) {
   const b = document.createElement("button"), sp = p.spouses.filter(s => s !== "?" && !s.startsWith("Ei "));
   b.className = `box ${p.g}${isGap(p) ? " gap" : ""}`;
-  b.innerHTML = `${p.gen ? `<span class="gen">${p.gen}</span>` : ""}<b>${esc(p.name)}</b>${p.life && p.life !== "?" ? p.life.split(" · ").map((s, i) => `<span${i ? ' class="place"' : ""}>${esc(s)}</span>`).join("") : ""}` +
+  b.innerHTML = `${p.gen || p.g === "u" ? "" : `<span class="gen">sukupolvi ei tiedossa</span>`}<b>${esc(p.name)}</b>${p.life && p.life !== "?" ? p.life.split(" · ").map((s, i) => `<span${i ? ' class="place"' : ""}>${esc(s)}</span>`).join("") : ""}` +
     sp.map(s => `<span>⚭ ${esc(spouse(s).replace(/^(\d\) )?([^,]*).*?(vih\. [^,]*)?$/, (_, n, a, v) => (n ?? "") + a + (v ? ", " + v.replace(/^vih\. (?:[\d?]+\.)*/, "") : "")))}</span>`).join("");
   b.onclick = () => show(p);
   return p.box = b;
 }
-const GAP = 24;
-let BOX, IN;                                                    // a box's width and a column's indent, as in the style
-const need = p => p.need ??= Math.max(BOX, ...p.kids.map(k => IN + need(k)));   // the narrowest the person's part of the tree can be
-const size = p => p.size ??= 1 + p.kids.reduce((n, k) => n + size(k), 0);
-function el(cls, ...inside) { const d = document.createElement("div"); d.className = cls; d.append(...inside); return d; }
-const bar = () => el("bar");
-const column = (kids, room) => el("kids col", ...kids.map(k => draw(k, room - IN)));
-function draw(p, room) {
-  const d = el("p" + (p.guess ? " guess" : ""), bar(), box(p));
-  if (!p.kids.length) return d;
-  // side by side: each child, or if that is too wide, the childless ones after each other in one column
-  const runs = [];
-  for (const k of p.kids) k.kids.length || !runs.length || runs.at(-1)[0].kids.length ? runs.push([k]) : runs.at(-1).push(k);
-  const wide = r => r.length > 1 ? IN + BOX : need(r[0]), free = rs => room - rs.reduce((n, r) => n + wide(r), GAP * (rs.length - 1));
-  const items = [p.kids.map(k => [k]), runs].find(rs => rs.length > 1 && free(rs) >= 0);
-  if (!items || !p.parent) { d.append(column(p.kids, room)); return d; }
-  const inner = items.reduce((n, r) => n + (r[0].kids.length ? size(r[0]) : 0), 0);
-  d.append(el("kids row", ...items.map(r => r.length > 1 ? el("p", bar(), column(r, IN + BOX))
-    : draw(r[0], wide(r) + (r[0].kids.length ? free(items) * size(r[0]) / inner : 0)))));
+function draw(p) {
+  const d = document.createElement("div");
+  d.className = "p" + (p.guess ? " guess" : ""); d.append(box(p));
+  if (p.kids.length) {
+    const kids = document.createElement("div");
+    kids.className = "kids"; kids.append(...p.kids.map(draw)); d.append(kids);
+  }
   return d;
 }
 function goTo(p) {
@@ -571,16 +556,14 @@ function show(p) {
   d.scrollTop = 0;
 }
 $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
-let width = 0;
-function layout() {
-  if (width === document.body.clientWidth) return;
-  width = document.body.clientWidth;
-  [BOX, IN] = width < 600 ? [190, 26] : [240, 40];
-  document.body.style.setProperty("--box", BOX + "px"); document.body.style.setProperty("--in", IN + "px");
-  for (const p of P) p.need = undefined;
-  $("tree").replaceChildren(draw(P[0], width - 32));
+const COLS = Math.max(...P.map(p => p.depth)) + 1, GAP = 28;
+$("tree").append(draw(P[0]));
+$("gens").innerHTML = Array.from({ length: COLS }, (_, i) => `<span>${i ? i + ". sukupolvi" : "?"}</span>`).join("");
+function fit() {                                                // the columns share the page's width, but stay wide enough to read
+  const w = Math.floor(($("scroll").clientWidth - 32 + GAP) / COLS - GAP);
+  document.body.style.setProperty("--box", Math.min(260, Math.max(170, w)) + "px"); document.body.style.setProperty("--gap", GAP + "px");
 }
-layout(); onresize = layout;
+fit(); onresize = fit;
 </script>
 </body>
 </html>
