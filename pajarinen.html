@@ -7,70 +7,50 @@
 <style>
   :root { --ink:#1f2937; --mute:#6b7280; --line:#94a3b8; --m:#166534; --f:#9d174d; --bg:#fafaf7; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  header, footer { max-width:1100px; margin:0 auto; padding:1.2rem 1rem .4rem; }
-  h1 { font-size:1.6rem; margin:.2rem 0; } h2 { font-size:1.15rem; margin:1.4rem 0 .4rem; }
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  h1 { font-size:1.3rem; margin:0; padding:.5rem 1rem; }
   p { margin:.4rem 0; } a { color:#1d4ed8; } .mute { color:var(--mute); }
-  .key { display:inline-block; border:1px solid #cbd5e1; border-left-width:4px; border-radius:6px; background:#fff; padding:0 .45rem; font-size:.85rem; margin:.1rem .3rem .1rem 0; }
-  .bar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; background:#374151; color:#e5e7eb; padding:.5rem 1rem; }
-  .bar input { font:inherit; padding:.25rem .5rem; border:0; border-radius:6px; width:15rem; max-width:55vw; }
-  .bar button { font:inherit; font-size:.88rem; padding:.25rem .6rem; border:1px solid #6b7280; border-radius:6px; background:#4b5563; color:#fff; cursor:pointer; }
-  #scroll { overflow-x:auto; padding:1rem; }
-  /* the tree: parents left, children right; every li draws its part of the line down its siblings */
-  .tree, .tree ul { list-style:none; margin:0; padding:0; }
+  #scroll { flex:1; min-height:0; overflow:auto; padding:1rem; cursor:grab; user-select:none; }
+  /* the tree: parents above, children below; --x is where the line comes down to a child */
+  .tree, .tree ul { list-style:none; margin:0; padding:0; display:flex; }
   .tree { width:max-content; }
-  .tree li { position:relative; display:flex; align-items:center; padding:.16rem 0 .16rem 1.4rem; }
-  .tree > li { padding-left:0; }
-  .tree ul { position:relative; padding-left:1.4rem; }
-  .tree ul::before { content:""; position:absolute; left:0; top:50%; width:1.4rem; border-top:1.5px solid var(--line); }
-  .tree ul > li::before { content:""; position:absolute; left:0; top:0; bottom:0; border-left:1.5px solid var(--line); }
-  .tree ul > li:first-child::before { top:50%; } .tree ul > li:last-child::before { bottom:50%; }
-  .tree ul > li:only-child::before { display:none; }
-  .tree ul > li::after { content:""; position:absolute; left:0; top:50%; width:1.4rem; border-top:1.5px solid var(--line); }
-  .tree ul > li.guess::after { border-top:2px dashed #d97706; }
-  li.shut > ul { display:none; }
-  .box { position:relative; z-index:1; width:15.5rem; flex:none; text-align:left; font:inherit; font-size:.84rem; line-height:1.3; color:var(--ink); cursor:pointer;
+  .tree li { --x:50%; position:relative; display:flex; flex-direction:column; align-items:center; padding:1rem .35rem 0; }
+  .tree > li { padding-top:0; }
+  .tree ul { position:relative; padding-top:1rem; }
+  .tree ul::before { content:""; position:absolute; left:50%; top:0; height:1rem; border-left:1.5px solid var(--line); }
+  .tree ul > li::before { content:""; position:absolute; top:0; left:0; right:0; border-top:1.5px solid var(--line); }
+  .tree ul > li:first-child::before { left:var(--x); } .tree ul > li:last-child::before { right:calc(100% - var(--x)); }
+  .tree ul > li::after { content:""; position:absolute; top:0; left:var(--x); height:1rem; border-left:1.5px solid var(--line); }
+  .tree ul > li.guess::after { border-left:2px dashed #d97706; }
+  /* siblings without children stand in one column, on a line down its left side */
+  .tree ul > li.col { --x:.5rem; padding-left:1.5rem; gap:.4rem; }
+  .tree ul > li.col:only-child::before { right:50%; }
+  .tree ul > li.col::after { display:none; }
+  .leaf { position:relative; }
+  .leaf::before { content:""; position:absolute; left:-1rem; top:-1rem; bottom:0; border-left:1.5px solid var(--line); }
+  .leaf:last-child::before { bottom:50%; }
+  .leaf::after { content:""; position:absolute; left:-1rem; top:50%; width:1rem; border-top:1.5px solid var(--line); }
+  .leaf.guess::after { border-top:2px dashed #d97706; }
+  .box { position:relative; z-index:1; width:12.5rem; flex:none; display:block; text-align:left; font:inherit; font-size:.84rem; line-height:1.3; color:var(--ink); cursor:pointer;
          border:1px solid #cbd5e1; border-left:4px solid #9ca3af; border-radius:8px; background:#fff; padding:.28rem .5rem; }
   .box b, .box span { display:block; } .box span { font-size:.76rem; color:var(--mute); }
   .box.m { border-color:#bbf7d0; border-left-color:var(--m); background:#f0fdf4; }
   .box.f { border-color:#fbcfe8; border-left-color:var(--f); background:#fdf2f8; }
   .box.gap { border-style:dashed; background:#fffbeb; border-color:#d97706; }
   .box.own { box-shadow:0 0 0 2px #fcd34d; }
-  .box.hit { background:#fef08a; } .box.now { outline:3px solid #2563eb; } .box:hover { filter:brightness(.97); }
-  .fold { position:relative; z-index:2; flex:none; width:1.5rem; height:1.5rem; margin-left:-.2rem; padding:0; border:1px solid var(--line); border-radius:50%; background:#fff; font-size:.7rem; cursor:pointer; color:var(--ink); }
-  li.shut > .fold { background:#fde68a; }
+  .box.now { outline:3px solid #2563eb; } .box:hover { filter:brightness(.97); }
   dialog { border:1px solid #cbd5e1; border-radius:12px; padding:1rem 1.2rem; max-width:36rem; width:calc(100vw - 2rem); max-height:85vh; overflow:auto; color:var(--ink); }
   dialog::backdrop { background:rgba(0,0,0,.35); }
   dialog h3 { margin:0 2rem .3rem 0; } dialog ul { margin:.2rem 0; padding-left:1.2rem; }
   dialog .x { position:absolute; right:.8rem; top:.7rem; font:inherit; border:0; background:none; font-size:1.3rem; cursor:pointer; }
   .warn { background:#fef3c7; border-radius:6px; padding:.2rem .5rem; }
   .lnk { font:inherit; border:0; padding:0; background:none; color:#1d4ed8; text-decoration:underline; cursor:pointer; text-align:left; }
-  @media print { .bar, .fold { display:none; } #scroll { overflow:visible; } }
+  @media print { body { height:auto; display:block; } #scroll { overflow:visible; } }
 </style>
 </head>
 <body>
-<header>
-<h1>Pajaristen yhdistetty sukupuu</h1>
-<p>Taipaleen ortodoksisen seurakunnan kirjoissa (1809–1919) mainitut Pajariset (Bajarinen, Паяриненъ, Баяринъ) yhdessä puussa: vanhemmat vasemmalla, lapset oikealla. Kun kirjat eivät kerro yhteyttä, paikalla on <b>?</b>. Napauta henkilöä, niin näet puolisot, huomautukset ja lähteet.</p>
-<p><span class="key" style="border-left-color:var(--m)">mies</span><span class="key" style="border-left-color:var(--f)">nainen</span><span class="key" style="border:1px dashed #d97706;background:#fffbeb">? tuntematon</span><span class="key" style="border-left:1px solid #cbd5e1"><span style="color:#d97706;font-weight:700">- - -</span> arveltu yhteys</span><span class="key" style="box-shadow:0 0 0 2px #fcd34d">Jukka Pajarisen suora linja</span></p>
-<p class="mute" id="count"></p>
-</header>
-<div class="bar"><input id="q" type="search" placeholder="Nimi, vuosi tai paikka" aria-label="Hae puusta"><button id="next">Seuraava</button><span id="hits"></span>
-<button id="open">Avaa kaikki</button><button id="shut">Näytä haarat</button><button id="own">Suora linja</button><a href="sukupuu.html" style="color:#fff">Jukan sukupuu</a><a href="index.html?q=Pajarinen" style="color:#fff">Kaikki maininnat</a></div>
+<h1>Pajaristen sukupuu</h1>
 <div id="scroll"><ul class="tree" id="tree"></ul></div>
-<footer>
-<h2>Miten puuta luetaan</h2>
-<ul>
-<li><b>Haarojen yhteys toisiinsa on tuntematon.</b> Kirjat alkavat vuodesta 1809, jolloin Sotkumassa, Polvijärvellä ja Kuorevaarassa asui jo monta Pajaristen perhettä. Puun ensimmäinen "?" ei siis tarkoita, että yksi yhteinen esi-isä olisi löydetty.</li>
-<li><b>Katkoviiva</b> tarkoittaa, että yhteys on päätelty isännimestä, iästä tai asuinpaikasta. Samannimisiä oli paljon (Ivan Ivanov, Semen Ivanov…), joten tarkista nämä skannauksesta.</li>
-<li><b>n.</b> = vuosi on laskettu rippikirjan iästä ja voi heittää useita vuosia. Tekstit on luettu koneellisesti; tärkeimmät perhesivut vuosien 1885–1895 pääkirjasta on tarkistettu kuvasta.</li>
-<li>Vihkipäivät ovat vihkitutkintojen (обыскъ) päiviä hakemiston mukaan. Vihkitutkinnoissa Feodot ja Feodor menevät usein sekaisin.</li>
-<li>Luterilaisiin seurakuntiin siirtyneet ja vuoden 1919 jälkeen syntyneet puuttuvat suurimmaksi osaksi.</li>
-</ul>
-<h2>Maininnat, joita ei ole sijoitettu puuhun</h2>
-<p>Hakemiston mukaan näilläkin sivuilla on Pajarinen, useimmiten vaimona, leskenä tai äitinä toisen suvun kohdalla. Osa on luultavasti puussa jo olevia henkilöitä.</p>
-<ul id="rest"></ul>
-</footer>
 <dialog id="dlg"></dialog>
 
 <!-- The data. One person per line, two spaces deeper than the parent.
@@ -79,7 +59,7 @@
 <script type="text/plain" id="data">
 u ? Pajarinen #root | ennen vuotta 1750 | | Yhteinen esi-isä on tuntematon, eikä kirjoista selviä, ovatko kaikki haarat samaa sukua. |
   m* Jakov Pajarinen #jakov0 | k. ennen 1828 · Polvijärvi | Nastasja Kiiskinen, n. 1756 | Leski Nastasja oli 72-vuotias vuonna 1828. Ikä ei sovi nuorimpien lasten äidille, joten hän voi olla toinen vaimo tai ikä on väärin. | 418760:75
-    m* Jakov Jakovlev #jakov1 | n. 1806 – 1876/83 · Polvijärvi | 1) Anastasia Timofejeva Kontkanen, k. 1846; 2) Pelagia Ivanova Piiroinen, 1810 – 14.5.1883, vih. 15.9.1847 | Torppari. Tarkemmin: Jukan sukupuu. | 426219:201 452046:67 511658:133 428816:138 454002:310
+    m* Jakov Jakovlev #jakov1 | n. 1806 – 1876/83 · Polvijärvi | 1) Anastasia Timofejeva Kontkanen, k. 1846; 2) Pelagia Ivanova Piiroinen, 1810 – 14.5.1883, vih. 15.9.1847 | Torppari. | 426219:201 452046:67 511658:133 428816:138 454002:310
       m Semen #semen27 | n. 1827/34 – 1892 · Liperi 9 | 1) Ekaterina Dimitrieva; 2) Maria Kaupinen, lut., 1834 | Isän luona rippikirjoissa n. 1834 syntyneenä. Pääkirjan Semen Jakovlev (s. 1827, k. 1892, "vaivainen kädestä") on todennäköisesti hän: papin reunahuomautus on "sisar Anna, veli Petr". Eri mies kuin [[semen30]]. | 426219:201 454002:308
         m Ivan | k. alaikäisenä | | | 454002:308
         f Anna | k. alaikäisenä | | | 454002:308
@@ -94,9 +74,9 @@ u ? Pajarinen #root | ennen vuotta 1750 | | Yhteinen esi-isä on tuntematon, eik
           m Emilian | 1.9.1901 | | | 491460:114
           m Petr | 12.11.1903 | | | 491460:197
           m Ioann | 1.12.1905 | | | 491460:296
-          m* Veikko | ? | | Ei löytynyt näistä kirjoista. Tieto Jukan sukupuusta. |
-            m* Olavi | ? | | Tieto Jukan sukupuusta. |
-              m* Jukka Pajarinen | 1991 | | Tieto Jukan sukupuusta. |
+          m* Veikko | ? | | Ei löytynyt näistä kirjoista. |
+            m* Olavi | ? | | |
+              m* Jukka Pajarinen | 1991 | | |
         m Ivan (Iivo) #iivo | 24.2.1877 · Taipale 11 | Anna Semenova Pajarinen, 1881, vih. 12.5.1902 | Vaimo on toisesta Pajaristen haarasta: [[anna81]]. | 484834:137 533727:188 536563:497
           f Ksenia | 20.7.1903 – 23.11.1904 | | | 491460:182
           m Nikolai | 1904 – 1904 | | | 456595:160
@@ -546,28 +526,31 @@ const spouse = s => s.replace(/^~ ?/, "ehkä ");
 const isGap = p => p.name.includes("?") && !p.name.includes("(");
 
 // ---- drawing
+function box(p) {
+  const b = document.createElement("button"), sp = p.spouses.filter(s => s !== "?" && !s.startsWith("Ei "));
+  b.className = `box ${p.g}${isGap(p) ? " gap" : ""}${p.own ? " own" : ""}`;
+  b.innerHTML = `<b>${esc(p.name)}</b>${p.life ? `<span>${esc(p.life)}</span>` : ""}` +
+    sp.map(s => `<span>⚭ ${esc(spouse(s).replace(/^(\d\) )?([^,]*).*?(vih\. [^,]*)?$/, (_, n, a, v) => (n ?? "") + a + (v ? ", " + v.replace(/^vih\. (?:[\d?]+\.)*/, "") : "")))}</span>`).join("");
+  b.onclick = () => show(p);
+  return p.box = b;
+}
 function draw(p) {
-  const li = document.createElement("li"), sp = p.spouses.filter(s => s !== "?" && !s.startsWith("Ei "));
-  p.li = li;
+  const li = document.createElement("li");
   if (p.guess) li.className = "guess";
-  li.innerHTML = `<button class="box ${p.g}${isGap(p) ? " gap" : ""}${p.own ? " own" : ""}"><b>${esc(p.name)}</b>${p.life ? `<span>${esc(p.life)}</span>` : ""}` +
-    sp.map(s => `<span>⚭ ${esc(spouse(s).replace(/^(\d\) )?([^,]*).*?(vih\. [^,]*)?$/, (_, n, a, v) => (n ?? "") + a + (v ? ", " + v.replace(/^vih\. (?:[\d?]+\.)*/, "") : "")))}</span>`).join("") + `</button>`;
-  p.box = li.firstChild; p.box.onclick = () => show(p);
-  if (p.kids.length) {
-    const f = document.createElement("button"), ul = document.createElement("ul");
-    f.className = "fold"; f.onclick = () => fold(p, !li.classList.contains("shut"));
-    p.fold = f; li.append(f, ul); for (const k of p.kids) ul.append(draw(k));
-    fold(p, false);
+  li.append(box(p));
+  if (!p.kids.length) return li;
+  const ul = document.createElement("ul");
+  let col = null;
+  for (const k of p.kids) {
+    if (k.kids.length) { ul.append(draw(k)); col = null; continue; }
+    if (!col) { col = document.createElement("li"); col.className = "col"; ul.append(col); }
+    const d = document.createElement("div");
+    d.className = "leaf" + (k.guess ? " guess" : ""); d.append(box(k)); col.append(d);
   }
+  li.append(ul);
   return li;
 }
-function fold(p, shut) {
-  if (!p.fold) return;
-  p.li.classList.toggle("shut", shut); p.fold.textContent = shut ? p.kids.length : "−";
-  p.fold.setAttribute("aria-label", (shut ? "Näytä" : "Piilota") + " lapset: " + p.name); p.fold.setAttribute("aria-expanded", !shut);
-}
 function goTo(p) {
-  for (let a = p.parent; a; a = a.parent) fold(a, false);
   document.querySelector(".now")?.classList.remove("now"); p.box.classList.add("now");
   p.box.scrollIntoView({ block: "center", inline: "center" });
 }
@@ -588,27 +571,13 @@ function show(p) {
 }
 $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
 $("tree").append(draw(P[0]));
-$("rest").innerHTML = `437915:67 452046:16 452046:44 452046:45 452046:54 452046:63 452046:64 452046:68 452046:69 452046:70 452046:76
-  454002:116 454002:307 454002:340 454002:486 454002:491 454002:495 454002:595`.split(/\s+/).map(source).join("");
+P[0].box.scrollIntoView({ block: "nearest", inline: "center" });
 
-// ---- the bar
-let hits = [], at = -1;
-const flat = s => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-for (const p of P) p.text = flat([p.name, p.life, ...p.spouses, p.note].join(" "));
-$("q").oninput = () => {
-  const words = flat($("q").value).split(/\s+/).filter(Boolean);
-  hits = words.length ? P.filter(p => words.every(w => p.text.includes(w))) : []; at = -1;
-  for (const p of P) p.box.classList.toggle("hit", hits.includes(p));
-  $("hits").textContent = words.length ? hits.length + " osumaa" : "";
-};
-const next = () => { if (hits.length) { at = (at + 1) % hits.length; goTo(hits[at]); $("hits").textContent = `${at + 1}/${hits.length}`; } };
-$("next").onclick = next; $("q").onkeydown = e => { if (e.key === "Enter") next(); };
-$("open").onclick = () => P.forEach(p => fold(p, false));
-$("shut").onclick = () => { P.forEach(p => fold(p, p.depth > 0)); goTo(P[0]); };
-$("own").onclick = () => { P.forEach(p => fold(p, p.depth > 0 && !p.own)); goTo(byId.pekka); };
-const people = P.filter(p => p.g !== "u" && !isGap(p)).length;
-$("count").textContent = `${people} Pajarista, ${P[0].kids.filter(k => k.g !== "u").length} haaraa. Lisäksi puolisot. Keltaisella pallolla merkityn haaran saa auki napauttamalla.`;
-P.forEach(p => fold(p, p.depth > 1 && !p.own));                     // at first: every branch's first generations, and the direct line
+// the mouse can drag the tree
+let drag = null;
+$("scroll").onpointerdown = e => { if (e.pointerType === "mouse" && !e.target.closest(".box")) drag = [e.clientX, e.clientY]; };
+onpointermove = e => { if (!drag) return; e.preventDefault(); $("scroll").scrollBy(drag[0] - e.clientX, drag[1] - e.clientY); drag = [e.clientX, e.clientY]; };
+onpointerup = () => { drag = null; };
 </script>
 </body>
 </html>
