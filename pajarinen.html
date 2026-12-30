@@ -7,37 +7,35 @@
 <style>
   :root { --ink:#1f2937; --mute:#6b7280; --line:#94a3b8; --m:#166534; --f:#9d174d; --bg:#fafaf7; }
   * { box-sizing:border-box; }
-  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  h1 { font-size:1.3rem; margin:0; padding:.5rem 1rem; }
+  body { margin:0; padding:1rem; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  h1 { font-size:1.5rem; margin:0 0 1rem; }
   p { margin:.4rem 0; } a { color:#1d4ed8; } .mute { color:var(--mute); }
-  #scroll { flex:1; min-height:0; overflow:auto; padding:1rem; cursor:grab; user-select:none; }
-  /* the tree: parents above, children below; --x is where the line comes down to a child */
-  .tree, .tree ul { list-style:none; margin:0; padding:0; display:flex; }
-  .tree { width:max-content; }
-  .tree li { --x:50%; position:relative; display:flex; flex-direction:column; align-items:center; padding:1rem .35rem 0; }
-  .tree > li { padding-top:0; }
-  .tree ul { position:relative; padding-top:1rem; }
-  .tree ul::before { content:""; position:absolute; left:50%; top:0; height:1rem; border-left:1.5px solid var(--line); }
-  .tree ul > li::before { content:""; position:absolute; top:0; left:0; right:0; border-top:1.5px solid var(--line); }
-  .tree ul > li:first-child::before { left:var(--x); } .tree ul > li:last-child::before { right:calc(100% - var(--x)); }
-  .tree ul > li::after { content:""; position:absolute; top:0; left:var(--x); height:1rem; border-left:1.5px solid var(--line); }
-  .tree ul > li.guess::after { border-left:2px dashed #d97706; }
-  /* siblings without children stand in one column, on a line down its left side */
-  .tree ul > li.col { --x:.5rem; padding-left:1.5rem; gap:.4rem; }
-  .tree ul > li.col:only-child::before { right:50%; }
-  .tree ul > li.col::after { display:none; }
-  .leaf { position:relative; }
-  .leaf::before { content:""; position:absolute; left:-1rem; top:-1rem; bottom:0; border-left:1.5px solid var(--line); }
-  .leaf:last-child::before { bottom:50%; }
-  .leaf::after { content:""; position:absolute; left:-1rem; top:50%; width:1rem; border-top:1.5px solid var(--line); }
-  .leaf.guess::after { border-top:2px dashed #d97706; }
-  .box { position:relative; z-index:1; width:12.5rem; flex:none; display:block; text-align:left; font:inherit; font-size:.84rem; line-height:1.3; color:var(--ink); cursor:pointer;
-         border:1px solid #cbd5e1; border-left:4px solid #9ca3af; border-radius:8px; background:#fff; padding:.28rem .5rem; }
-  .box b, .box span { display:block; } .box span { font-size:.76rem; color:var(--mute); }
+  /* the tree: a parent above its children, which stand side by side (.row) if they fit the page, else below each other (.col).
+     Every line runs 16px from the left edge of the parent's box. */
+  .kids { position:relative; }
+  .row { display:flex; gap:24px; padding-top:28px; }
+  .row::before { content:""; position:absolute; left:16px; top:0; height:14px; border-left:2px solid var(--line); }
+  .row > .p { position:relative; flex:none; }
+  .row > .p::before { content:""; position:absolute; left:16px; top:-14px; height:14px; border-left:2px solid var(--line); }
+  .row > .p::after { content:""; position:absolute; left:-24px; width:42px; top:-14px; border-top:2px solid var(--line); }
+  .row > .p:first-child::after { display:none; }
+  .row > .p:not(:last-child) > .bar { position:absolute; left:16px; right:0; top:-14px; border-top:2px solid var(--line); }
+  .col { --back:calc(16px - var(--in)); padding-left:var(--in); }
+  .col > .p { position:relative; padding-top:10px; }
+  .col > .p::before { content:""; position:absolute; left:var(--back); top:0; bottom:0; border-left:2px solid var(--line); }
+  .col > .p:last-child::before { bottom:auto; height:32px; }
+  .col > .p::after { content:""; position:absolute; left:var(--back); top:30px; width:calc(var(--in) - 16px); border-top:2px solid var(--line); }
+  .row > .guess::before { border-left:3px dashed #d97706; } .col > .guess::after { border-top:3px dashed #d97706; }
+  #tree > .p > .kids > .p { padding-top:44px; }
+  #tree > .p > .kids > .p:last-child::before { height:66px; } #tree > .p > .kids > .p::after { top:64px; }
+  .box { position:relative; z-index:1; display:block; width:var(--box); min-height:44px; text-align:left; font:inherit; line-height:1.35; color:var(--ink); cursor:pointer;
+         border:1px solid #cbd5e1; border-left:5px solid #9ca3af; border-radius:8px; background:#fff; padding:.4rem .6rem; }
+  .box b, .box span { display:block; } .box b { font-size:1.05rem; } .box span { font-size:.9rem; color:#374151; }
+  .box .gen { font-size:.78rem; font-weight:600; color:#92400e; }
+  .box .place { color:var(--mute); }
   .box.m { border-color:#bbf7d0; border-left-color:var(--m); background:#f0fdf4; }
   .box.f { border-color:#fbcfe8; border-left-color:var(--f); background:#fdf2f8; }
   .box.gap { border-style:dashed; background:#fffbeb; border-color:#d97706; }
-  .box.own { box-shadow:0 0 0 2px #fcd34d; }
   .box.now { outline:3px solid #2563eb; } .box:hover { filter:brightness(.97); }
   dialog { border:1px solid #cbd5e1; border-radius:12px; padding:1rem 1.2rem; max-width:36rem; width:calc(100vw - 2rem); max-height:85vh; overflow:auto; color:var(--ink); }
   dialog::backdrop { background:rgba(0,0,0,.35); }
@@ -45,38 +43,34 @@
   dialog .x { position:absolute; right:.8rem; top:.7rem; font:inherit; border:0; background:none; font-size:1.3rem; cursor:pointer; }
   .warn { background:#fef3c7; border-radius:6px; padding:.2rem .5rem; }
   .lnk { font:inherit; border:0; padding:0; background:none; color:#1d4ed8; text-decoration:underline; cursor:pointer; text-align:left; }
-  @media print { body { height:auto; display:block; } #scroll { overflow:visible; } }
 </style>
 </head>
 <body>
 <h1>Pajaristen sukupuu</h1>
-<div id="scroll"><ul class="tree" id="tree"></ul></div>
+<div id="tree"></div>
 <dialog id="dlg"></dialog>
 
 <!-- The data. One person per line, two spaces deeper than the parent.
-     [m|f|u][~ = guessed link to the parent][* = direct line] name #id | life | spouses; ... | note | sources book(last 6 digits):page
+     [m|f|u][~ = guessed link to the parent]name #id | life | spouses; ... | note | sources book(last 6 digits):page
      [[id]] in a note links to another person. -->
 <script type="text/plain" id="data">
 u ? Pajarinen #root | ennen vuotta 1750 | | Yhteinen esi-isä on tuntematon, eikä kirjoista selviä, ovatko kaikki haarat samaa sukua. |
-  m* Jakov Pajarinen #jakov0 | k. ennen 1828 · Polvijärvi | Nastasja Kiiskinen, n. 1756 | Leski Nastasja oli 72-vuotias vuonna 1828. Ikä ei sovi nuorimpien lasten äidille, joten hän voi olla toinen vaimo tai ikä on väärin. | 418760:75
-    m* Jakov Jakovlev #jakov1 | n. 1806 – 1876/83 · Polvijärvi | 1) Anastasia Timofejeva Kontkanen, k. 1846; 2) Pelagia Ivanova Piiroinen, 1810 – 14.5.1883, vih. 15.9.1847 | Torppari. | 426219:201 452046:67 511658:133 428816:138 454002:310
+  m Jakov Pajarinen #jakov0 | k. ennen 1828 · Polvijärvi | Nastasja Kiiskinen, n. 1756 | Leski Nastasja oli 72-vuotias vuonna 1828. Ikä ei sovi nuorimpien lasten äidille, joten hän voi olla toinen vaimo tai ikä on väärin. | 418760:75
+    m Jakov Jakovlev #jakov1 | n. 1806 – 1876/83 · Polvijärvi | 1) Anastasia Timofejeva Kontkanen, k. 1846; 2) Pelagia Ivanova Piiroinen, 1810 – 14.5.1883, vih. 15.9.1847 | Torppari. | 426219:201 452046:67 511658:133 428816:138 454002:310
       m Semen #semen27 | n. 1827/34 – 1892 · Liperi 9 | 1) Ekaterina Dimitrieva; 2) Maria Kaupinen, lut., 1834 | Isän luona rippikirjoissa n. 1834 syntyneenä. Pääkirjan Semen Jakovlev (s. 1827, k. 1892, "vaivainen kädestä") on todennäköisesti hän: papin reunahuomautus on "sisar Anna, veli Petr". Eri mies kuin [[semen30]]. | 426219:201 454002:308
         m Ivan | k. alaikäisenä | | | 454002:308
         f Anna | k. alaikäisenä | | | 454002:308
         m Petr | k. 1.3.1869 | | | 454002:308
       f Anna | 2.2.1837 | Matfei Petrov Kettunen, vih. 11.9.1860 | | 472385:421 516150:86
-      m* Jakov (Jaakko) #jaakko | 1840 – 8.5.1884 · Sotkuma 44 | Anna Ivanova Tarnanen, 1.5.1851, vih. 24.1.1871 | Kotivävy Tarnasen talossa. Leski vihittiin 2.10.1894 Juho Räsäsen kanssa. | 454002:121 517270:94 484974:561 536563:97
+      m Jakov (Jaakko) #jaakko | 1840 – 8.5.1884 · Sotkuma 44 | Anna Ivanova Tarnanen, 1.5.1851, vih. 24.1.1871 | Kotivävy Tarnasen talossa. Leski vihittiin 2.10.1894 Juho Räsäsen kanssa. | 454002:121 517270:94 484974:561 536563:97
         f Maria | 2.4.1872 – 1893 | Petr Mihailov Kuikka, vih. 13.4.1892 | | 454002:121 454002:98 527196:63 537433:110
-        m* Petr (Pekka) #pekka | 15.11.1874 · Sotkuma 44 | 1) Irina (Elisabet) Matvejeva Piiroinen, 24.5.1876 – 20.12.1898, vih. 31.3.1896; 2) Henriikka Matintytär Saukkonen, lut., 1869, vih. 18.7.1899 | Siirtyi luterilaiseksi Pietarissa. | 484476:507 456595:160 529901:93 533727:86 537433:140 536563:151 536563:324
+        m Petr (Pekka) #pekka | 15.11.1874 · Sotkuma 44 | 1) Irina (Elisabet) Matvejeva Piiroinen, 24.5.1876 – 20.12.1898, vih. 31.3.1896; 2) Henriikka Matintytär Saukkonen, lut., 1869, vih. 18.7.1899 | Siirtyi luterilaiseksi Pietarissa. | 484476:507 456595:160 529901:93 533727:86 537433:140 536563:151 536563:324
           f Anna | 31.7.1897 | | | 487788:448
           m Petr | 25.10. – 24.12.1898 | | | 487788:511 487788:806
           f Ksenia | 29.3.1900 | | | 491460:27
           m Emilian | 1.9.1901 | | | 491460:114
           m Petr | 12.11.1903 | | | 491460:197
           m Ioann | 1.12.1905 | | | 491460:296
-          m* Veikko | ? | | Ei löytynyt näistä kirjoista. |
-            m* Olavi | ? | | |
-              m* Jukka Pajarinen | 1991 | | |
         m Ivan (Iivo) #iivo | 24.2.1877 · Taipale 11 | Anna Semenova Pajarinen, 1881, vih. 12.5.1902 | Vaimo on toisesta Pajaristen haarasta: [[anna81]]. | 484834:137 533727:188 536563:497
           f Ksenia | 20.7.1903 – 23.11.1904 | | | 491460:182
           m Nikolai | 1904 – 1904 | | | 456595:160
@@ -514,10 +508,12 @@ const P = [], byId = {}, stack = [];
 for (const line of $("data").textContent.split("\n")) {
   if (!line.trim()) continue;
   const depth = line.match(/^ */)[0].length / 2, [head, life, sp, note, refs] = line.trim().split("|").map(s => s.trim());
-  const [, g, marks, rest] = head.match(/^([mfu])([~*]*) (.*)$/), id = rest.match(/#(\w+)/)?.[1];
-  const p = { i: P.length, g, guess: marks.includes("~"), own: marks.includes("*"), name: rest.replace(/\s*#\w+/, ""), life: life || "",
+  const [, g, marks, rest] = head.match(/^([mfu])(~?) (.*)$/), id = rest.match(/#(\w+)/)?.[1];
+  const p = { i: P.length, g, guess: marks.includes("~"), name: rest.replace(/\s*#\w+/, ""), life: life || "",
               spouses: (sp || "").split(";").map(s => s.trim()).filter(Boolean), note: note || "", refs: (refs || "").split(/\s+/).filter(Boolean),
               parent: depth ? stack[depth - 1] : null, kids: [], depth };
+  // generations count from the branch's first person; where the parents are unknown there is none to tell
+  p.gen = g === "u" || p.parent?.g === "u" && depth > 1 ? "" : `${depth}. sukupolvi`;
   if (id) byId[id] = p;
   if (p.parent) p.parent.kids.push(p);
   stack[depth] = p; P.push(p);
@@ -528,27 +524,32 @@ const isGap = p => p.name.includes("?") && !p.name.includes("(");
 // ---- drawing
 function box(p) {
   const b = document.createElement("button"), sp = p.spouses.filter(s => s !== "?" && !s.startsWith("Ei "));
-  b.className = `box ${p.g}${isGap(p) ? " gap" : ""}${p.own ? " own" : ""}`;
-  b.innerHTML = `<b>${esc(p.name)}</b>${p.life ? `<span>${esc(p.life)}</span>` : ""}` +
+  b.className = `box ${p.g}${isGap(p) ? " gap" : ""}`;
+  b.innerHTML = `${p.gen ? `<span class="gen">${p.gen}</span>` : ""}<b>${esc(p.name)}</b>${p.life && p.life !== "?" ? p.life.split(" · ").map((s, i) => `<span${i ? ' class="place"' : ""}>${esc(s)}</span>`).join("") : ""}` +
     sp.map(s => `<span>⚭ ${esc(spouse(s).replace(/^(\d\) )?([^,]*).*?(vih\. [^,]*)?$/, (_, n, a, v) => (n ?? "") + a + (v ? ", " + v.replace(/^vih\. (?:[\d?]+\.)*/, "") : "")))}</span>`).join("");
   b.onclick = () => show(p);
   return p.box = b;
 }
-function draw(p) {
-  const li = document.createElement("li");
-  if (p.guess) li.className = "guess";
-  li.append(box(p));
-  if (!p.kids.length) return li;
-  const ul = document.createElement("ul");
-  let col = null;
-  for (const k of p.kids) {
-    if (k.kids.length) { ul.append(draw(k)); col = null; continue; }
-    if (!col) { col = document.createElement("li"); col.className = "col"; ul.append(col); }
-    const d = document.createElement("div");
-    d.className = "leaf" + (k.guess ? " guess" : ""); d.append(box(k)); col.append(d);
-  }
-  li.append(ul);
-  return li;
+const GAP = 24;
+let BOX, IN;                                                    // a box's width and a column's indent, as in the style
+const need = p => p.need ??= Math.max(BOX, ...p.kids.map(k => IN + need(k)));   // the narrowest the person's part of the tree can be
+const size = p => p.size ??= 1 + p.kids.reduce((n, k) => n + size(k), 0);
+function el(cls, ...inside) { const d = document.createElement("div"); d.className = cls; d.append(...inside); return d; }
+const bar = () => el("bar");
+const column = (kids, room) => el("kids col", ...kids.map(k => draw(k, room - IN)));
+function draw(p, room) {
+  const d = el("p" + (p.guess ? " guess" : ""), bar(), box(p));
+  if (!p.kids.length) return d;
+  // side by side: each child, or if that is too wide, the childless ones after each other in one column
+  const runs = [];
+  for (const k of p.kids) k.kids.length || !runs.length || runs.at(-1)[0].kids.length ? runs.push([k]) : runs.at(-1).push(k);
+  const wide = r => r.length > 1 ? IN + BOX : need(r[0]), free = rs => room - rs.reduce((n, r) => n + wide(r), GAP * (rs.length - 1));
+  const items = [p.kids.map(k => [k]), runs].find(rs => rs.length > 1 && free(rs) >= 0);
+  if (!items || !p.parent) { d.append(column(p.kids, room)); return d; }
+  const inner = items.reduce((n, r) => n + (r[0].kids.length ? size(r[0]) : 0), 0);
+  d.append(el("kids row", ...items.map(r => r.length > 1 ? el("p", bar(), column(r, IN + BOX))
+    : draw(r[0], wide(r) + (r[0].kids.length ? free(items) * size(r[0]) / inner : 0)))));
+  return d;
 }
 function goTo(p) {
   document.querySelector(".now")?.classList.remove("now"); p.box.classList.add("now");
@@ -557,7 +558,7 @@ function goTo(p) {
 const link = p => `<button class="lnk" data-go="${p.i}">${esc(p.name)}</button>${p.life ? ` <span class="mute">${esc(p.life)}</span>` : ""}`;
 function show(p) {
   const d = $("dlg"), note = esc(p.note.replace(/^~ /, "Ehkä: ")).replace(/\[\[(\w+)\]\]/g, (_, id) => link(byId[id]));
-  d.innerHTML = `<button class="x" aria-label="Sulje">×</button><h3>${esc(p.name)}</h3><p class="mute">${esc(p.life)}</p>` +
+  d.innerHTML = `<button class="x" aria-label="Sulje">×</button><h3>${esc(p.name)}</h3><p class="mute">${esc([p.gen, p.life].filter(Boolean).join(" · "))}</p>` +
     (p.guess ? `<p class="warn">Yhteys vanhempaan on arveltu, ei varma.</p>` : "") +
     (p.parent ? `<p><b>Vanhempi:</b> ${link(p.parent)}</p>` : "") +
     (p.spouses.length ? `<p><b>Puoliso:</b></p><ul>${p.spouses.map(s => `<li>${s === "?" ? "? (ei tiedossa)" : esc(spouse(s))}</li>`).join("")}</ul>` : "") +
@@ -570,14 +571,16 @@ function show(p) {
   d.scrollTop = 0;
 }
 $("dlg").onclick = e => { if (e.target === $("dlg")) $("dlg").close(); };
-$("tree").append(draw(P[0]));
-P[0].box.scrollIntoView({ block: "nearest", inline: "center" });
-
-// the mouse can drag the tree
-let drag = null;
-$("scroll").onpointerdown = e => { if (e.pointerType === "mouse" && !e.target.closest(".box")) drag = [e.clientX, e.clientY]; };
-onpointermove = e => { if (!drag) return; e.preventDefault(); $("scroll").scrollBy(drag[0] - e.clientX, drag[1] - e.clientY); drag = [e.clientX, e.clientY]; };
-onpointerup = () => { drag = null; };
+let width = 0;
+function layout() {
+  if (width === document.body.clientWidth) return;
+  width = document.body.clientWidth;
+  [BOX, IN] = width < 600 ? [190, 26] : [240, 40];
+  document.body.style.setProperty("--box", BOX + "px"); document.body.style.setProperty("--in", IN + "px");
+  for (const p of P) p.need = undefined;
+  $("tree").replaceChildren(draw(P[0], width - 32));
+}
+layout(); onresize = layout;
 </script>
 </body>
 </html>
